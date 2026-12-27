@@ -1,10 +1,12 @@
-/// Grip's rehearsal film: one hall, seven ways of carrying a camera through it.
+/// Grip's rehearsal film: a hall and a street, and twelve ways of taking a camera through them.
 ///
-/// `--set take=shoulder|run|dolly|crane|drone|whip|jib`, `--set hand=none` for the same move with
+/// `--set take=shoulder|run|steadicam|gimbal|dolly|crane|jib|drone|whip`, or in the street `car|hover|fpv`, `--set hand=none` for the same move with
 /// nobody holding it, `--set hand=rough` for a loose hand, `--set hand=bloodshot` for Bloodshot's own handheld drift on it, `--set kg=30`, `--set shake=2`, `--set seed=4`. The motion report prints first.
 namespace bloodshot.grip_film
 
-priv struct Rehearsal { hall: Hall, take: grip.Take, hand: str }
+priv struct Rehearsal { hall: Hall, street: Street, name: str, take: grip.Take, hand: str }
+
+priv fn outside(name: str) -> bool { name == "car" || name == "hover" || name == "fpv" }
 
 /// The red stand-in's face and the blue one's.
 priv const RED: grip.Vec3 = grip.Vec3 { x: 0.75, y: 1.5, z: -1.6 }
@@ -19,8 +21,8 @@ priv const LENGTH_S: f64 = 8.0
 priv fn choreograph(name: str) -> grip.Shot {
     match name {
         // Already walking when we cut in, through the door, up to the red one, then past to the blue.
-        "shoulder" => {
-            let s = grip.Shot.on(.Shoulder)
+        "shoulder" | "steadicam" | "gimbal" => {
+            let s = grip.Shot.on(if name == "shoulder" { .Shoulder } else if name == "gimbal" { .Gimbal } else { .Stabilizer })
             s.mark(-1.0, grip.v3(-0.1, 1.55, 9.6), grip.v3(0.1, 1.45, 0.0))
             s.mark(2.6, grip.v3(0.05, 1.55, 4.6), grip.v3(0.4, 1.45, -1.6))
             s.mark(5.2, grip.v3(0.85, 1.52, 1.35), BETWEEN)
@@ -76,6 +78,36 @@ priv fn choreograph(name: str) -> grip.Shot {
             s.mark(9.4, grip.v3(0.5, 3.0, -9.8), BLUE)
             s
         }
+        // On the bonnet at 47 km/h, until the car in front stops.
+        "car" => {
+            let s = grip.Shot.on(.Vehicle)
+            s.mm = 28.0
+            s.mark(-1.0, grip.v3(-0.6, 1.25, 34.0), grip.v3(-0.6, 1.1, -400.0))
+            s.mark(4.0, grip.v3(-0.6, 1.25, -31.0), grip.v3(-0.6, 1.1, -400.0))
+            s.mark(7.0, grip.v3(-0.6, 1.25, -50.5), grip.v3(-0.6, 1.1, -400.0))
+            s
+        }
+        // Down the street, hard on the brakes, then hovering.
+        "hover" => {
+            let s = grip.Shot.on(.Drone)
+            s.mm = 24.0
+            s.mark(-1.0, grip.v3(-0.4, 4.2, 40.0), grip.v3(0.0, 2.6, -120.0))
+            s.mark(2.2, grip.v3(-0.4, 3.4, 16.0), grip.v3(0.0, 2.6, -120.0))
+            s.mark(4.2, grip.v3(-0.2, 3.0, 7.0), grip.v3(0.0, 2.6, -120.0))
+            s
+        }
+        // In and out between the lamp posts.
+        "fpv" => {
+            let s = grip.Shot.on(.Fpv)
+            s.mm = 20.0
+            s.stop = 8.0
+            let far = grip.v3(0.0, 1.8, -400.0)
+            for i in 0..7 {
+                let side: f64 = if i % 2 == 0 { 1.0 } else { -1.0 }
+                s.mark(-1.6 + 2.0 * i.to_f64(), grip.v3((POST_X + 0.6) * side, 2.3 + 0.7 * side, post_z(i) + 18.0), far)
+            }
+            s
+        }
         _ => {
             let s = grip.Shot.on(.Shoulder)
             s.mark(0.0, grip.v3(-0.9, 1.55, -3.4), RED)
@@ -114,7 +146,11 @@ impl bloodshot.Painter for Rehearsal {
                 environment: air, zenith: bloodshot.v3(0.30, 0.36, 0.44)
                 fog: bloodshot.Fog { density: 0.012, start_m: 3.0, color: air, max_opacity: 0.8 }
             })
-            r.hall.draw(mut stage.scene3d)
+            if outside(r.name) {
+                // The car in front keeps ten metres and stops with us.
+                let ahead: Option<grip.Vec3> = if r.name == "car" { .Some(r.take.planned(t.to_f64()).eye.add(grip.v3(0.0, 0.0, -10.0))) } else { .None }
+                r.street.draw(mut stage.scene3d, ahead)
+            } else { r.hall.draw(mut stage.scene3d) }
             stage.set_cinema_grade(bloodshot.gpu.CinemaGrade { log_contrast: 1.10, bloom_threshold: 1.6, bloom_intensity: 0.03, bloom_radius_px: 14.0, vignette: 0.12 })
         }
     }
@@ -124,7 +160,7 @@ priv struct Asked { name: str, hand: str, kg: f64, shake: f64, seed: i64 }
 
 priv fn ask(mut p: bloodshot.FilmParams) -> Asked fails { bloodshot.Error } {
     Asked {
-        name: p.choice(bloodshot.ChoiceParam { name: "take", domain: .Camera, initial: "shoulder", choices: ["shoulder", "run", "dolly", "crane", "jib", "drone", "whip"], help: "Which move to film" })?
+        name: p.choice(bloodshot.ChoiceParam { name: "take", domain: .Camera, initial: "shoulder", choices: ["shoulder", "run", "steadicam", "gimbal", "dolly", "crane", "jib", "drone", "whip", "car", "hover", "fpv"], help: "Which move to film" })?
         hand: p.choice(bloodshot.ChoiceParam { name: "hand", domain: .Camera, initial: "grip", choices: ["grip", "rough", "none", "bloodshot"], help: "Whose hand is on the camera" })?
         kg: p.float(bloodshot.FloatParam { name: "kg", domain: .Camera, initial: 0.0, min: 0.0, max: 200.0, help: "Camera weight, 0 for the usual" })?
         shake: p.float(bloodshot.FloatParam { name: "shake", domain: .Camera, initial: 1.0, min: 0.0, max: 4.0, help: "How much of the body shows" })?
@@ -141,16 +177,17 @@ priv fn perform(a: Asked) -> grip.Take fails { grip.Error } {
     shot.take(0.0, LENGTH_S)?
 }
 
-priv fn film(move take: grip.Take, hand: str) -> bloodshot.Scene<Rehearsal> fails { bloodshot.Error } {
+priv fn film(move take: grip.Take, name: str, hand: str) -> bloodshot.Scene<Rehearsal> fails { bloodshot.Error } {
     let g = bloodshot.Geometry3D {}
     let hall = build(mut g)?
+    let street = build_street(mut g)?
     let seq = bloodshot.Seq.new()
     let _ = seq.beat("Start")
     let length = bloodshot.ms((1000.0 * LENGTH_S).to_u64())
     seq.seek(length)
     let whips = take.scene_whips()
     bloodshot.Scene<Rehearsal> {
-        title: "Grip", duration_ns: length, rig: Rehearsal { hall, take: move take, hand: hand.clone() }, geometry: move g
+        title: "Grip", duration_ns: length, rig: Rehearsal { hall, street, name: name.clone(), take: move take, hand: hand.clone() }, geometry: move g
         spec: bloodshot.CanvasSpec.hd1080p60(), tl: seq.compile_timeline()?, audio: [], whips: move whips
     }
 }
@@ -168,9 +205,9 @@ pub fn main() -> u8 {
                 let how = grip.Inspection { to_s: LENGTH_S, fps: 60.0, limits: take.support.limits(), whips: take.whips.clone() }
                 grip.inspect("drift", how) { t => grip.pose_of(drifted(take, t.to_f32(), 16.0 / 9.0), 1.0) }?
             } else { take.check(60.0) }
-            report.insert(take.touches(solids(), 0.18))
+            report.insert(take.touches(if outside(asked.name) { street_solids() } else { solids() }, 0.18))
             std.sys.Stdio.eprintln(report.text().trim())
-            bloodshot.run_scene_cli(film(move take, asked.hand)?, opts)
+            bloodshot.run_scene_cli(film(move take, asked.name, asked.hand)?, opts)
         } catch {
             bloodshot.Error { detail, .. } => { std.sys.Stdio.eprintln("grip: $detail"); 1u8 }
             grip.Error { detail } => { std.sys.Stdio.eprintln("grip: $detail"); 1u8 }

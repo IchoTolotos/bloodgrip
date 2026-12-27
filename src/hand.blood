@@ -1,5 +1,6 @@
 /// The body behind the camera, in four layers on the authored move. Breath, steps and tremor are recordings
-/// of real cameras in real hands (recordings.blood), walked at the pace of the shot. The give is a model: a
+/// of real cameras in real hands (recordings.blood), walked at the pace of the shot. A car's shake and a
+/// drone's drift are recordings too (rides.blood). The give is a model: a
 /// mass on a spring, pushed by the move's own acceleration.
 namespace grip
 
@@ -280,6 +281,18 @@ priv fn Weight.of(kg: f64, usual: f64, most: f64) -> Weight {
 /// `x` for small values, never beyond `most`.
 priv fn soft(x: f64, most: f64) -> f64 { most * std.f64.tanh(x / most) }
 
+/// Metres a second the street was recorded at.
+priv const DRIVEN_AT: f64 = 14.5
+
+/// How much of the street a car feels at a speed: how far it is thrown about, and how far it turns. On the same
+/// road it bounces almost in proportion to its speed and tips hardly more. Faster roads are better ones.
+priv fn road_at(speed: f64) -> (f64, f64) {
+    let u = std.f64.clamp(speed / 2.0, 0.0, 1.0)
+    let going = u * u * (3.0 - 2.0 * u)
+    let v = std.f64.min(speed, 45.0) / DRIVEN_AT
+    if v < 1.0 { (going * std.f64.pow(v, 0.9), going * std.f64.pow(v, 0.4)) } else { (std.f64.sqrt(v), 1.0) }
+}
+
 /// Everything that is not a person: track, arm, road and air.
 priv fn mounted(base: [Six], start: f64, dt: f64, give: Give, luck: Luck, weight: Weight, whips: [Stretch]) -> Layers {
     let n = base.len()
@@ -291,7 +304,9 @@ priv fn mounted(base: [Six], start: f64, dt: f64, give: Give, luck: Luck, weight
     let driven: Vec<Six> = [if whipping(whips, start + i.to_f64() * dt) { Six {} } else { vel[i] } for i in 0..n]
     let known_pan = lowpass([q.v[3] for q in driven], dt, 1.2)
     let known_tilt = lowpass([q.v[4] for q in driven], dt, 1.2)
-    let pace = lowpass([std.f64.sqrt(q.v[0] * q.v[0] + q.v[1] * q.v[1] + q.v[2] * q.v[2]) / give.full_speed for q in vel], dt, 0.12)
+    let speed = lowpass([std.f64.sqrt(q.v[0] * q.v[0] + q.v[1] * q.v[1] + q.v[2] * q.v[2]) for q in vel], dt, 0.12)
+    let ride: Option<Tape> = match give.ride { .Smooth => .None, .Street => .Some(street_tape()), .Air => .Some(hover_tape()) }
+    let side_of: f64 = if luck.units[18] < 0.5 { 1.0 } else { -1.0 }
     for i in 0..n {
         let heading = base[i].v[3] * RAD
         let c = std.f64.cos(heading)
@@ -309,17 +324,22 @@ priv fn mounted(base: [Six], start: f64, dt: f64, give: Give, luck: Luck, weight
             -give.flex.x * side, -give.flex.y * forward, -give.flex.z * soft(a[2], 14.0)
             -drag * soft(a[3], 700.0) / 100.0 - behind * soft(v[3] - known_pan[i], 60.0)
             give.nod * forward - drag * soft(a[4], 700.0) / 100.0 - behind * soft(v[4] - known_tilt[i], 60.0)
-            -give.lean * side
+            if give.banks { std.f64.atan(side / 9.81) / RAD } else { -give.lean * side }
         ] }, c, s))
         let shake = Six {}
         let rates: [f64; 5] = [0.29, 0.47, 0.74, 1.0, 1.46]
         for k in 0..6 {
             let size = if k < 3 { give.rumble_m * (if k == 2 { 1.0 } else { 0.45 }) } else { give.rumble_deg }
             for j in 0..5 {
-                let hz = (if k < 3 && give.wander_hz > 0.0 { give.wander_hz } else { give.rumble_hz }) * rates[j] * (0.93 + 0.14 * luck.units[20 + 5 * k + j])
+                let hz = give.rumble_hz * rates[j] * (0.93 + 0.14 * luck.units[20 + 5 * k + j])
                 shake.v[k] += size * 0.42 * std.f64.sin(TAU * hz * t + luck.phase(60 + 5 * k + j))
             }
-            shake.v[k] *= (give.idle + (1.0 - give.idle) * std.f64.tanh(1.3 * pace[i])) * std.f64.min(weight.tremor, 1.5)
+            shake.v[k] *= (give.idle + (1.0 - give.idle) * std.f64.tanh(1.3 * speed[i] / give.full_speed)) * std.f64.min(weight.tremor, 1.5)
+        }
+        if ride is .Some(tape) {
+            let (far, turned) = if give.ride is .Street { road_at(speed[i]) } else { (1.0f64, 1.0f64) }
+            let q = faced(mirrored(moment(tape, t + luck.entry * tape.seconds), side_of), c, s)
+            for k in 0..6 { shake.v[k] += (if k < 3 { far } else { turned }) * std.f64.min(weight.tremor, 1.5) * q.v[k] }
         }
         tremor.push(shake)
     }
@@ -327,6 +347,15 @@ priv fn mounted(base: [Six], start: f64, dt: f64, give: Give, luck: Luck, weight
     for i in 0..n { for k in 0..6 { response[i].v[k] *= weight.swing } }
     Layers { breath: Vec.filled(n, Six {}), steps: Vec.filled(n, Six {}), response: move response, tremor: move tremor }
 }
+
+/// What reaches a lens that is kept level: shares of a loose hand's steps, of its breath and of the slow
+/// sway that comes with walking.
+@derive(Copy)
+priv struct Float { pub steps: [f64; 6], pub breath: f64, pub sway: f64 }
+/// Sized on a five-minute Steadicam take, tracked from the picture.
+priv const STEADICAM: Float = Float { steps: [0.95, 0.95, 0.40, 0.13, 0.07, 0.10], breath: 0.85, sway: 1.0 }
+/// Sized on 980 walks through houses from RealEstate10K, most of them on gimbals.
+priv const GIMBAL: Float = Float { steps: [0.95, 0.95, 0.40, 0.08, 0.035, 0.05], breath: 0.30, sway: 0.4 }
 
 /// How much of the kit's give a supported carry shows, and how fast it rings.
 priv const CARRY_SWING: f64 = 3.0
@@ -387,17 +416,17 @@ priv fn performed(base: [Six], start: f64, dt: f64, support: Support, o: Operato
     let luck = Luck.new(o.seed, 160)
     let give = give_of(support)
     let hip = support is .Hip
-    let l: Layers = if support is .Stabilizer {
-        // A person walks under it, and the arm and the post take most of that away.
+    let l: Layers = if floats(support) {
+        // A person walks under it. The arm takes the bounce but not the sway, and the lens stays nearly level.
         let body = carried(base, start, dt, luck, o.step_m, Weight { short: true, ..weight }, LOOSE)
         let post = mounted(base, start, dt, give, luck, weight, whips)
         body.steps = spring(body.steps, dt, 2.2 * weight.ring, 0.8)
+        let f = if support is .Gimbal { GIMBAL } else { STEADICAM }
         for i in 0..base.len() {
             for k in 0..6 {
-                let turns = k > 2
-                body.steps[i].v[k] *= if turns { 0.05 } else { 0.40 }
-                body.breath[i].v[k] *= if turns { 0.30 } else { 0.55 }
-                body.tremor[i].v[k] *= if turns { 0.12 } else { 0.30 }
+                body.steps[i].v[k] *= f.steps[k]
+                body.breath[i].v[k] *= if k > 2 { f.breath } else { 0.55 }
+                body.tremor[i].v[k] *= if k > 2 { 0.12 } else { 0.30 }
             }
         }
         body.response = move post.response
@@ -422,9 +451,10 @@ priv fn performed(base: [Six], start: f64, dt: f64, support: Support, o: Operato
     if support.is_carried() {
         let drift = wandering(base, start, dt, luck)
         let dip = dipping(base, start, dt, whips, weight)
-        let level = support is .Stabilizer
+        let level = floats(support)
+        let sway = if support is .Gimbal { GIMBAL.sway } else { STEADICAM.sway }
         for i in 0..base.len() { for k in 0..6 {
-            l.breath[i].v[k] += drift[i].v[k] * (if !level { 1.0 } else if k > 2 { 0.4 } else { 0.7 })
+            l.breath[i].v[k] += drift[i].v[k] * (if !level { 1.0 } else if k > 2 { sway } else { 0.7 })
             if !level { l.response[i].v[k] += dip[i].v[k] }
         } }
     }

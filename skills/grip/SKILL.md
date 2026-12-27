@@ -37,7 +37,7 @@ let aspect = stage.canvas.w / stage.canvas.h
 stage.scene3d.begin_shutter(take.camera(t, aspect), take.camera(t + stage.shutter_s, aspect), trace)
 ```
 
-`examples/first_shot.blood` in the Grip repository is a whole film of two shots to start from. `src/examples/studies/grip/main.blood` has seven more moves.
+`examples/first_shot.blood` in the Grip repository is a whole film of two shots to start from. `src/examples/studies/grip/main.blood` has twelve more moves.
 
 **Several shots:** write every shot's marks in film time, `shot.take(9.0, 15.0)`, keep a list of takes, pick the one on screen by `t` in `draw`, and list the cuts in `Scene.cuts`. Outside its own time a take stands still.
 
@@ -47,12 +47,14 @@ stage.scene3d.begin_shutter(take.camera(t, aspect), take.camera(t + stage.shutte
 |---|---|---|---|
 | `.Shoulder` | Following people, tension, being there | Breathing, footfalls, leaning into stops and turns | 9 |
 | `.Hip` | Low, close, fast | The same with more sway | 9 |
-| `.Stabilizer` | Long gliding follows and orbits | A slow float, hardly any step | 16 |
+| `.Stabilizer` | A Steadicam: long gliding follows and orbits | A slow float, hardly any step | 16 |
+| `.Gimbal` | The same, light and modern | Level and quiet, only the walker's sway | 4 |
 | `.Dolly` `.Slider` | A deliberate push or slide | A small nod on braking, faint track | 20, 6 |
 | `.Crane` `.Jib` | Rising, revealing | Swinging on its arm, then bouncing as it settles | 20 |
 | `.Head` | Pans from one spot | Drag, then a small catch | 20 |
-| `.Drone` | Distance and height | Leaning into turns, drifting in the air | 4 |
-| `.Vehicle` | Car mounts | Nose down on the brakes, road | 20 |
+| `.Drone` | Distance and height | A level lens, sliding on after braking, drifting 5 cm in a hover | 4 |
+| `.Fpv` | Racing through gaps | Banks hard into every turn | 1 |
+| `.Vehicle` | Car mounts | The street, nose down on the brakes | 20 |
 | `.Pedestal` | Straight up or down | Almost nothing | 20 |
 | `.Lock` `.Virtual` | Nothing should show | Nothing | |
 
@@ -68,7 +70,8 @@ A new shot has a 35 mm lens on 36 mm film at f/4: `shot.mm`, `shot.gate_mm`, `sh
 - **Walk behind somebody:** `shot.trail(0.0, 8.0, grip.v3(0.5, 0.05, 2.6)) { t => face_at(t) }` stays 2.6 m behind and 0.5 m to their right, and comes round about a second after they turn. If they turn right back or step backwards, it goes right round them; `follow` stays put. `face_at` is your own function of time, in `f64`. A negative `z` leads them from in front.
 - **Keep to one side of them:** `shot.follow(..)` takes the same, but its offset is in scene axes and never turns.
   Both soften a sudden start or stop. Add no marks or turns inside that stretch. If it ends before the take does, the camera rolls to a stop. In narrow places check with `touches`.
-- **Car mount:** `.Vehicle` with `trail`, or with `follow` if the car goes straight. It stays bolted on through hard braking.
+- **Car mount:** `.Vehicle` with `trail`, or with `follow` if the car goes straight. It stays bolted on through hard braking. The street is an ordinary one: `operator.tremor = 0.4` for a smooth road or a stabilised car rig, `4` for crawling over cobbles.
+- **Racing drone:** `.Fpv` with marks left and right of the gaps, about 2 s apart for 18 m. Let it look far ahead. Leave `roll` alone, it banks by itself.
 - **Position and aim apart:** `shot.stand(t, eye)` moves only the camera, `shot.look(t, point)` only the head.
 - **Turn from one person to another:** `shot.pan(2.0, 3.6, point)`. Two `look`s would drag the aim through the empty space between them, or through the camera.
 - **Whip, then move on:** `mark(0.0, here, a)`, `whip(1.5, 2.2, b, ..)`, `hold(4.6)`, `mark(9.0, there, b)`.
@@ -83,7 +86,7 @@ A new shot has a 35 mm lens on 36 mm film at f/4: `shot.mm`, `shot.gate_mm`, `sh
 
 `shot.operator` holds `shake` for everything, then `breath`, `steps`, `response` and `tremor`. Each runs from 0 to 4, with 1 as tuned.
 
-- `kg = .Some(30.0)` is a heavy camera: it swings further and slower and trembles less. From a sixth of the usual to six times, but only 14 to 30 on a vehicle and 2.7 to 6 on a drone.
+- `kg = .Some(30.0)` is a heavy camera: it swings further and slower and trembles less. From a sixth of the usual to six times, but only 14 to 30 on a vehicle, 2.7 to 6 on a drone and 0.7 to 1.5 on a racing one.
 - `manner = .Rough` for documentary and panic, on `.Shoulder` and `.Hip`: a small camera in both hands, exactly as recorded. The default `.Carried` is a film operator, about half as shaky.
 - **Pace decides the shake.** A walk is 1.2 to 1.5 m/s, a jog 2.5, a run 4 to 5. A "run" between marks at 2.5 m/s looks like slow motion with a shaky hand, so space the marks: 4 s of running need 16 to 18 m. Put something close to the path, because things rushing past are what make it look fast.
 - `step_m` is one stride, 0.70 m.

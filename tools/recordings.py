@@ -177,12 +177,12 @@ def standing(path):
     return out - out.mean(0)
 
 
-def written(name, note, six, marks):
-    n = int(round(len(six) * KEPT / RATE))
+def written(name, note, six, marks, kept_rate=KEPT):
+    n = int(round(len(six) * kept_rate / RATE))
     ring = np.concatenate([six, six[:1]])
     kept = np.stack([np.interp(np.arange(n) * len(six) / n, np.arange(len(ring)), ring[:, c]) for c in range(6)], 1)
     kept -= kept.mean(0)
-    size = np.abs(kept).max(0)
+    size = np.maximum(np.abs(kept).max(0), 1e-9)
     top = len(DIGITS) ** 2 - 1
     code = np.round((kept / size + 1) / 2 * top).astype(int)
     lines = ["".join(DIGITS[v // len(DIGITS)] + DIGITS[v % len(DIGITS)] for v in row) for row in code]

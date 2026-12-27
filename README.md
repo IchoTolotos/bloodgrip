@@ -21,8 +21,9 @@ let take = shot.take(0.0, 6.0)?
 Bloodshot has the lens, the crane curve, impacts, tripod rumble and a handheld drift. The drift knows the time but not the move, so it looks the same standing still and running. In Grip the steps and the swing come out of the move:
 
 - **Real hands.** Every step, breath and tremor is a recording of a real camera: a film operator holding still, and somebody walking and running with a camera in both hands. The steps follow the ground the camera covers, so when it stops, so do they. [Where the recordings come from](docs/recordings.md), and what is judged rather than measured.
+- **Real rides.** A car shakes with the recording of a real street and a drone drifts like a real one in light wind.
 - **Weight** shows when the move starts, brakes and turns. `kg` makes it swing further and slower.
-- **Every support gives in its own way.** A crane bounces as it settles, a car dives on the brakes, a drone leans into the turn.
+- **Every support gives in its own way.** A crane bounces as it settles, a car dives on the brakes, a Steadicam floats, a filming drone keeps its lens level and a racing drone banks.
 - **A checker reads the move for you.** An agent cannot see a jerk in a still. Grip says where it is and what caused it. For its own takes it tries a fix first and tells you the one that works.
 
 ```text
@@ -51,7 +52,7 @@ Made for Blood 0.0.23. Tested with Bloodshot `476b3f0` on a Mac.
 
 ## The rehearsal film
 
-One hall, seven moves: `take=shoulder`, `run`, `dolly`, `crane`, `jib`, `drone`, `whip`. Compare hands on the same move with `hand=grip`, `hand=none` and `hand=bloodshot`, Bloodshot's own drift. Try `take=shoulder kg=30`, `shake=2` or another `seed`, each with its own `--set`.
+A hall and a street. Inside: `take=shoulder`, `run`, `steadicam`, `gimbal`, `dolly`, `crane`, `jib`, `drone`, `whip`. Outside: `car`, `hover`, `fpv`. Compare hands on the same move with `hand=grip`, `hand=none` and `hand=bloodshot`, Bloodshot's own drift. Try `take=shoulder kg=30`, `shake=2` or another `seed`, each with its own `--set`.
 
 ## Layout
 
@@ -59,8 +60,8 @@ One hall, seven moves: `take=shoulder`, `run`, `dolly`, `crane`, `jib`, `drone`,
 |---|---|
 | [src/shot.blood](src/shot.blood) | What you write |
 | [src/course.blood](src/course.blood), [src/take.blood](src/take.blood) | The path, the head, focus and lens |
-| [src/hand.blood](src/hand.blood), [src/support.blood](src/support.blood) | The body and the thirteen supports |
-| [src/recordings.blood](src/recordings.blood), [src/tape.blood](src/tape.blood) | Real cameras in real hands, and how they are played back |
+| [src/hand.blood](src/hand.blood), [src/support.blood](src/support.blood) | The body and the fifteen supports |
+| [src/recordings.blood](src/recordings.blood), [src/rides.blood](src/rides.blood), [src/tape.blood](src/tape.blood) | Real cameras in real hands, a real street and a real hover, and how they are played back |
 | [src/check.blood](src/check.blood), [src/joins.blood](src/joins.blood) | What can be wrong with a move |
 | [src/advice.blood](src/advice.blood), [src/report.blood](src/report.blood) | The advice, tested before it is given |
 | [bloodshot/grip](bloodshot/grip) | The bridge to `Camera3D` and the film |
@@ -74,6 +75,6 @@ source env.sh && "$BLOOD_BIN" test
 
 ## Where the numbers come from
 
-The checker and the give of the shoulder and the hip come from a Blender camera kit made for a film. They match it to eight decimals, and the reference numbers are checked in. The shake comes from [real recordings](docs/recordings.md), and the tests hold it to their size, speed and irregularity. The other supports are tuned by eye. The limits are rehearsal limits for believable moves, not manufacturers' figures.
+The checker and the give of the shoulder and the hip come from a Blender camera kit made for a film. They match it to eight decimals, and the reference numbers are checked in. The shake comes from [real recordings](docs/recordings.md), and the tests hold it to their size, speed and irregularity. Cars, drones, gimbals and the Steadicam are [measured against real ones](docs/recordings.md) too. The dolly, slider, pedestal, jib and crane are tuned by eye. The limits are rehearsal limits for believable moves, not manufacturers' figures.
 
-MIT licensed. The walking and running recordings are CC BY 4.0, from the [TUM-VIE dataset](https://cvg.cit.tum.de/data/datasets/visual-inertial-event-dataset): keep the credit in `src/recordings.blood` when you copy it.
+MIT licensed. The walking and running recordings are CC BY 4.0, from the [TUM-VIE dataset](https://cvg.cit.tum.de/data/datasets/visual-inertial-event-dataset): keep the credit in `src/recordings.blood` when you copy it. So is the hover in `src/rides.blood`, and the street next to it is MIT from [comma2k19](https://github.com/commaai/comma2k19): keep the credits there as well.

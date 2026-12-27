@@ -1,19 +1,27 @@
-# Where the shake comes from
+# Where the motion comes from
 
-Every step, breath and tremor of `.Shoulder`, `.Hip` and `.Stabilizer` is a recording of a real camera.
-`src/recordings.blood` holds three loops, made by [`tools/recordings.py`](../tools/recordings.py):
+Every step, breath and tremor of a carried camera, the shake of a car and the drift of a drone is a recording.
+The first three loops are in `src/recordings.blood`, made by [`tools/recordings.py`](../tools/recordings.py), the
+other two in `src/rides.blood`, made by [`tools/rides.py`](../tools/rides.py):
 
 | Loop | Source | Licence |
 |---|---|---|
 | Standing | `The Closeup` and `The Wedding`, camera motion tracked from film shots, [Camera Shakify](https://github.com/EatTheFuture/camera_shakify) by Ian Hubert and Nathan Vegdahl | CC0 |
 | Walking | [TUM-VIE](https://cvg.cit.tum.de/data/datasets/visual-inertial-event-dataset), sensors on a camera rig held in the hands along corridors, 200 readings a second | CC BY 4.0 |
 | Running | TUM-VIE, `running-easy` and `running-hard`, the same rig at a run | CC BY 4.0 |
+| Street | [comma2k19](https://github.com/commaai/comma2k19), sensors on the windscreen of a car at 13 to 16 m/s | MIT |
+| Hover | [Turbulence Dataset](https://zenodo.org/records/17988010), the flight log of a camera drone hovering in light wind | CC BY 4.0 |
 
 TUM-VIE: S. Klenk, J. Chui, N. Demmel, D. Cremers, *TUM-VIE: The TUM Stereo Visual-Inertial Event Dataset*,
 IROS 2021. Changed here: straight stretches cut out, position worked out from the accelerometer, everything
 slower than 0.4 Hz removed, joined on matching feet and stored at 40 readings a second.
 
+comma2k19: H. Schafer, E. Santana, A. Haden, R. Biasini, *A Commute in Data: The comma2k19 Dataset*, 2018. Changed
+here in the same way, from 0.5 Hz. The hover keeps only what is slower than two seconds and quicker than a minute.
+
 ## What is measured and what is not
+
+### In the hand
 
 - **Measured:** the shape of every step, how unequal steps are, how position and turning go together, and how
   far a loose hand (`manner = .Rough`) turns the camera. Two tracked shots that are not in the loops check
@@ -23,7 +31,26 @@ slower than 0.4 Hz removed, joined on matching feet and stored at 40 readings a 
   power of the speed at a walk and the square root at a run, which is how published recordings of the trunk grow.
 - **Measured on four shots:** how much steadier the ordinary hand walks. Turning from Camera Shakify's walk; the nod
   on each step also from three calm walks tracked in *The Tunnel* (2011) and an Al Jazeera report. Their lenses had to be guessed.
-- **Judged:** how much steadier it runs, how much looser `.Rough` stands, being out of breath after a run, what a heavier camera changes, the stabilizer's share, and the blend from
-  a walk to a run. The feet follow the ground covered, so the loops play faster or slower than they were shot.
-- **Modelled, not recorded:** how the camera gives when the move starts, stops and turns, the slow drift of
-  the walker off a perfect line, and every support that is not carried by a person.
+- **Judged:** how much steadier it runs, how much looser `.Rough` stands, being out of breath after a run, what a
+  heavier camera changes, and the blend from a walk to a run. The feet follow the ground covered, so the loops play
+  faster or slower than they were shot.
+- **Modelled, not recorded:** how the camera gives when the move starts, stops and turns, and the slow drift of
+  the walker off a perfect line.
+
+### On everything else
+
+| Support | Compared with | What that settled |
+|---|---|---|
+| `.Vehicle` | Four hours in two cars (comma2k19), checked against three more on asphalt and cobbles ([PVS](https://www.kaggle.com/datasets/jefmenegazzo/pvs-passive-vehicular-sensors-datasets)) | The shake is the recording. It nods 0.16° for each m/s² of braking and leans 0.25° for each m/s² in a corner |
+| `.Drone` | Flight logs of a DJI Phantom 4 Pro, twelve hovers and a Freefly Astro with its gimbal's own log, and the sea horizon in one 4K video | The lens stays level: it shook by less than 0.02° while the craft tipped by 30°, and once the horizon crept by 0.15° in three seconds. Hovering, it drifts 4 to 6 cm. After braking hard it slides back by up to 40 cm |
+| `.Fpv` | Two racing drones' logs | It banks as far as the turn takes: 5 to 6° for each m/s² |
+| `.Gimbal` | 980 walks through houses from [RealEstate10K](https://google.github.io/realestate10k/), mostly on gimbals as far as the pictures show | The gimbal takes the turning and a good part of the bounce. The sideways sway of the walker stays |
+| `.Stabilizer` | *Wide Open* (2016), one five-minute take with a credited Steadicam operator, tracked from the picture | A Steadicam floats two to three times as much as a gimbal, slowly, in every direction |
+| `.Head` | A basketball camera operator's pans, 2016 | Real pans peak at 28° a second as a rule and 65 at most, inside the limits here |
+
+- **Guessed on the way:** the lens of the Steadicam take, so its sizes may be a quarter off. RealEstate10K has no
+  metres, so its sizes were taken against the walking speed.
+- **Judged:** `.Dolly`, `.Slider`, `.Pedestal`, `.Jib` and `.Crane`. No measured recording of one was found. The
+  arms at least swing as far as a mass on a spring at their own pitch would. Also judged: how a racing
+  drone buzzes, how far its aim follows the craft, and all speed limits.
+- **Not shipped:** only the five loops above are in the repository. Everything else was measured, not copied.
