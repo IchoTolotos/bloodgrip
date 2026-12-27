@@ -15,7 +15,7 @@ pub struct Hall {
     pub boards: bloodshot.Map3D
 }
 
-/// Solid parts for `take.touches`, in the order pillars, jambs, crates.
+/// Solid parts for `take.touches`, in the order pillars, jambs, crates, posts.
 pub fn solids() -> Vec<grip.Solid> {
     let out: Vec<grip.Solid> = []
     for i in 0..6 { for side in [-1.0f64, 1.0] {
@@ -24,6 +24,9 @@ pub fn solids() -> Vec<grip.Solid> {
     for side in [-1.0f64, 1.0] { out.push(grip.Solid { centre: grip.v3(2.9 * side, 2.0, 5.0), half: grip.v3(2.1, 2.0, 0.12) }) }
     out.push(grip.Solid { centre: grip.v3(1.95, 0.45, 0.2), half: grip.v3(0.4, 0.45, 0.4) })
     out.push(grip.Solid { centre: grip.v3(-1.75, 0.3, -4.2), half: grip.v3(0.45, 0.3, 0.35) })
+    for i in 0..5 { for side in [-1.0f64, 1.0] {
+        out.push(grip.Solid { centre: grip.v3(1.9 * side, 2.0, 21.5 - 3.0 * i.to_f64()), half: grip.v3(0.15, 2.0, 0.15) })
+    } }
     out
 }
 
@@ -56,13 +59,13 @@ priv fn stand_in() -> bloodshot.Mesh3D {
 pub fn build(mut g: bloodshot.Geometry3D) -> Hall fails { bloodshot.Error } {
     let boards = g.image(1024u32, 1024u32, planks())?
     let floor = bloodshot.Mesh3D {}
-    floor.push_quad([at(-5.0, 0.0, 12.0), at(5.0, 0.0, 12.0), at(5.0, 0.0, -17.0), at(-5.0, 0.0, -17.0)], bloodshot.UV3D { u: 0.0, v: 0.0 }, bloodshot.UV3D { u: 5.0, v: 14.5 })
+    floor.push_quad([at(-5.0, 0.0, 26.0), at(5.0, 0.0, 26.0), at(5.0, 0.0, -17.0), at(-5.0, 0.0, -17.0)], bloodshot.UV3D { u: 0.0, v: 0.0 }, bloodshot.UV3D { u: 5.0, v: 21.5 })
     let walls = bloodshot.Mesh3D {}
     walls.push_box(at(-5.2, 0.0, -17.2), at(5.2, 5.0, -17.0), 1.0)
-    walls.push_box(at(-5.2, 0.0, -17.0), at(-5.0, 5.0, 12.0), 1.0)
+    walls.push_box(at(-5.2, 0.0, -17.0), at(-5.0, 5.0, 26.0), 1.0)
     // Tall windows down the right side let the light in.
-    for i in 0..8 {
-        let z = 11.0 - 3.6 * i.to_f32()
+    for i in 0..12 {
+        let z = 25.4 - 3.6 * i.to_f32()
         walls.push_box(at(5.0, 0.0, z - 1.6), at(5.3, 5.0, z), 1.0)
         walls.push_box(at(5.0, 0.0, z - 3.6), at(5.3, 0.8, z - 1.6), 1.0)
         walls.push_box(at(5.0, 4.1, z - 3.6), at(5.3, 5.0, z - 1.6), 1.0)
@@ -75,6 +78,11 @@ pub fn build(mut g: bloodshot.Geometry3D) -> Hall fails { bloodshot.Error } {
         let z = 1.5 - 3.0 * i.to_f32()
         pillars.push_beveled_aabb(at(2.6 * side - 0.2, 0.0, z - 0.2), at(2.6 * side + 0.2, 5.0, z + 0.2), 0.02, 3)
         pillars.push_beveled_aabb(at(2.6 * side - 0.27, 0.0, z - 0.27), at(2.6 * side + 0.27, 0.22, z + 0.27), 0.02, 3)
+    } }
+    // Slim posts close to the run-up: things rushing past are what make a run look fast.
+    for i in 0..5 { for side in [-1.0f32, 1.0] {
+        let z = 21.5 - 3.0 * i.to_f32()
+        pillars.push_beveled_aabb(at(1.9 * side - 0.15, 0.0, z - 0.15), at(1.9 * side + 0.15, 5.0, z + 0.15), 0.02, 3)
     } }
     for i in 0..6 { pillars.push_box(at(-5.0, 4.6, 1.38 - 3.0 * i.to_f32()), at(5.0, 5.0, 1.62 - 3.0 * i.to_f32()), 1.0) }
     let crates = bloodshot.Mesh3D {}

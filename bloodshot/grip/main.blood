@@ -30,13 +30,14 @@ priv fn choreograph(name: str) -> grip.Shot {
         "run" => {
             let s = grip.Shot.on(.Hip)
             s.mm = 28.0
-            s.mark(-0.8, grip.v3(0.1, 0.95, 11.0), grip.v3(0.2, 1.1, 0.0))
-            s.mark(2.0, grip.v3(0.0, 0.95, 4.6), grip.v3(0.3, 1.2, -3.0))
-            s.mark(4.0, grip.v3(-0.6, 0.95, -1.0), grip.v3(-0.85, 1.25, -5.4))
-            s.mark(6.0, grip.v3(-0.2, 1.0, -4.4), BLUE)
+            // Flat out from the far end of the hall, through the door, and pulling up beside the blue one.
+            s.mark(-0.6, grip.v3(0.3, 0.95, 23.2), grip.v3(0.2, 1.1, 0.0))
+            s.mark(3.6, grip.v3(0.0, 0.95, 5.0), grip.v3(0.3, 1.2, -3.0))
+            s.mark(5.0, grip.v3(-0.5, 0.95, -1.0), grip.v3(-0.85, 1.25, -5.4))
+            s.mark(6.5, grip.v3(-0.2, 1.0, -4.4), BLUE)
             // The horizon tips as we close in.
-            s.roll(3.2, 0.0)
-            s.roll(6.0, -5.0)
+            s.roll(4.0, 0.0)
+            s.roll(6.5, -5.0)
             s
         }
         "dolly" => {

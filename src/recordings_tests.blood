@@ -33,13 +33,54 @@ test "a loose run turns the camera as fast as the real ones do, and a steady one
     }
 }
 
-test "a steady walk turns the camera as fast as a film operator's" {
-    // 3.1 degrees a second in Camera Shakify's walk at 1.3 steps a second, slower than this one.
+test "a steady walk nods and bobs like a calm film operator's" {
+    // Tilt at 1.6, 2.3 and 2.7 degrees a second in three calm walks tracked from films, 3.1 in Camera Shakify's.
+    // The bounce on each step is 4 mm in that last one.
     for seed in 1..5 {
         let (tilt, up) = gone(1.3, .Carried, seed)?
-        assert rate(tilt) > 2.5 && rate(tilt) < 6.0
-        assert spread(up) > 0.004 && spread(up) < 0.014
+        assert rate(tilt) > 1.3 && rate(tilt) < 3.0
+        assert spread(up) > 0.003 && spread(up) < 0.008
     }
+}
+
+test "a jog turns the camera less than a flat-out run" {
+    // On the same rig: 21 degrees a second at 3.5 m/s and 32 at 4.8.
+    for m in [Manner.Rough, Manner.Carried] {
+        let (jog, _) = gone(2.5, m, 1)?
+        let (fast, _) = gone(4.4, m, 1)?
+        assert rate(jog) < 0.75 * rate(fast) && rate(jog) > 0.45 * rate(fast)
+    }
+}
+
+test "between a walk and a run the camera never goes calm" {
+    let slow: f64 = 0.0
+    let between: f64 = 0.0
+    for seed in 1..9 {
+        slow += spread(gone(1.8, .Rough, seed)?.0)
+        between += spread(gone(2.1, .Rough, seed)?.0)
+    }
+    assert between > 0.95 * slow
+}
+
+test "braking from a run does not jolt the camera harder than running does" {
+    // Hardest push across and up, metres a second squared, on top of the move itself.
+    let run: f64 = 0.0
+    let brake: f64 = 0.0
+    for seed in 1..25 {
+        let s = Shot.on(.Shoulder)
+        s.operator = Operator { seed, breath: 0.0, response: 0.0, tremor: 0.0 }
+        s.mark(-1.0, v3(0.0, 1.5, 4.0), v3(0.0, 1.5, -400.0))
+        s.mark(5.0, v3(0.0, 1.5, -18.0), v3(0.0, 1.5, -400.0))
+        let t = s.take(0.0, 8.0)?
+        let off: Vec<Vec3> = [t.at(0.02 * i.to_f64()).eye.sub(t.planned(0.02 * i.to_f64()).eye) for i in 0..400]
+        for i in 1..399 {
+            let a = off[i + 1].add(off[i - 1]).sub(off[i].scale(2.0)).scale(2500.0)
+            let v = t.planned(0.02 * i.to_f64() + 0.01).eye.sub(t.planned(0.02 * i.to_f64() - 0.01).eye).length() / 0.02
+            let hard = std.f64.hypot(a.x, a.y)
+            if v > 3.2 { run = std.f64.max(run, hard) } else { brake = std.f64.max(brake, hard) }
+        }
+    }
+    assert brake < 1.4 * run
 }
 
 test "no stride is a copy of the one before" {

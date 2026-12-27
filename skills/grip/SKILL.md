@@ -85,6 +85,7 @@ A new shot has a 35 mm lens on 36 mm film at f/4: `shot.mm`, `shot.gate_mm`, `sh
 
 - `kg = .Some(30.0)` is a heavy camera: it swings further and slower and trembles less. From a sixth of the usual to six times, but only 14 to 30 on a vehicle and 2.7 to 6 on a drone.
 - `manner = .Rough` for documentary and panic, on `.Shoulder` and `.Hip`: a small camera in both hands, exactly as recorded. The default `.Carried` is a film operator, about half as shaky.
+- **Pace decides the shake.** A walk is 1.2 to 1.5 m/s, a jog 2.5, a run 4 to 5. A "run" between marks at 2.5 m/s looks like slow motion with a shaky hand, so space the marks: 4 s of running need 16 to 18 m. Put something close to the path, because things rushing past are what make it look fast.
 - `step_m` is one stride, 0.70 m.
 - `seed` is another take of the same move.
 - **A phone:** `.Shoulder`, `mm = 26.0`, `stop = 0.0`, `kg = .Some(2.0)`, `manner = .Rough`.
