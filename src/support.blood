@@ -1,0 +1,144 @@
+/// What holds the camera, how hard it can be pushed and how it gives when it is.
+/// The limits are rehearsal limits chosen for believable moves, not manufacturers' figures.
+namespace grip
+
+@derive(Copy, Eq, Show)
+pub enum Support {
+    /// Bolted down. Only focus and lens move.
+    Lock
+    /// Tripod with a fluid head: pans and tilts, never travels.
+    Head
+    Slider
+    Dolly
+    Pedestal
+    /// A fixed arm on a pivot. Give the shot `arm`, the pivot.
+    Jib
+    /// A telescopic arm on a pivot. Give the shot `arm`, the pivot.
+    Crane
+    /// On an operator's shoulder, about 1.5 m up.
+    Shoulder
+    /// Carried low, about 0.9 m up.
+    Hip
+    Stabilizer
+    Vehicle
+    Drone
+    /// No body at all: perfectly smooth, wide limits.
+    Virtual
+}
+
+/// Most a support should do: per second, per second squared, per second cubed.
+@derive(Copy)
+pub struct Budget { pub speed: f64, pub acceleration: f64, pub jolt: f64 }
+
+pub struct Limits {
+    /// Metres.
+    pub travel: Budget
+    /// Degrees.
+    pub turn: Budget
+    /// Sideways pull while changing course, m/s².
+    pub corner: f64
+    /// Pan inside a declared whip.
+    pub whip: Budget = WHIP
+}
+
+priv const HEAD: Budget = Budget { speed: 95.0, acceleration: 360.0, jolt: 3200.0 }
+/// Pan budget inside a declared whip.
+priv const WHIP: Budget = Budget { speed: 420.0, acceleration: 2300.0, jolt: 26000.0 }
+
+priv fn budget(speed: f64, acceleration: f64, jolt: f64) -> Budget { Budget { speed, acceleration, jolt } }
+
+/// Limits for a camera nobody described. Used for moves that were not made with Grip.
+pub fn Limits.general() -> Limits {
+    Limits { travel: budget(6.0, 8.0, 95.0), turn: budget(120.0, 500.0, 4800.0), corner: 6.0 }
+}
+
+priv fn Budget.eased(b: Budget, k: f64) -> Budget { budget(b.speed * k, b.acceleration * k, b.jolt * k) }
+/// Every limit `k` times as high.
+pub fn Limits.eased(l: Limits, k: f64) -> Limits {
+    Limits { travel: l.travel.eased(k), turn: l.turn.eased(k), corner: l.corner * k, whip: l.whip.eased(k) }
+}
+
+pub fn Support.limits(s: Support) -> Limits {
+    let still = budget(0.001, 0.02, 0.4)
+    match s {
+        .Lock => Limits { travel: still, turn: budget(0.05, 2.0, 45.0), corner: 0.02 }
+        .Head => Limits { travel: still, turn: HEAD, corner: 0.02 }
+        .Slider => Limits { travel: budget(1.3, 3.0, 34.0), turn: HEAD, corner: 2.0 }
+        .Dolly => Limits { travel: budget(2.6, 4.5, 40.0), turn: HEAD, corner: 3.2 }
+        .Pedestal => Limits { travel: budget(1.2, 3.5, 32.0), turn: HEAD, corner: 2.0 }
+        .Jib => Limits { travel: budget(2.5, 4.0, 38.0), turn: HEAD, corner: 3.0 }
+        .Crane => Limits { travel: budget(3.2, 4.5, 40.0), turn: HEAD, corner: 3.4 }
+        .Stabilizer => Limits { travel: budget(5.5, 7.0, 85.0), turn: budget(115.0, 430.0, 3900.0), corner: 5.0 }
+        .Shoulder => Limits { travel: budget(7.0, 9.0, 155.0), turn: budget(165.0, 780.0, 11000.0), corner: 7.0 }
+        .Hip => Limits { travel: budget(7.0, 10.0, 190.0), turn: budget(180.0, 950.0, 14500.0), corner: 8.0 }
+        .Vehicle => Limits { travel: budget(40.0, 10.0, 115.0), turn: budget(140.0, 540.0, 5200.0), corner: 8.0 }
+        .Drone => Limits { travel: budget(24.0, 12.0, 125.0), turn: budget(140.0, 560.0, 6000.0), corner: 10.0 }
+        .Virtual => Limits { travel: budget(60.0, 24.0, 240.0), turn: budget(190.0, 900.0, 11000.0), corner: 20.0 }
+    }
+}
+
+/// Carried by a person, so it breathes and takes steps.
+pub fn Support.is_carried(s: Support) -> bool { s is .Shoulder | .Hip | .Stabilizer }
+
+pub fn Support.name(s: Support) -> str {
+    match s {
+        .Lock => "lock", .Head => "head", .Slider => "slider", .Dolly => "dolly", .Pedestal => "pedestal"
+        .Jib => "jib", .Crane => "crane", .Shoulder => "shoulder", .Hip => "hip"
+        .Stabilizer => "stabilizer", .Vehicle => "vehicle", .Drone => "drone", .Virtual => "virtual"
+    }
+}
+
+/// How many times heavier or lighter than usual still changes something. A camera hardly alters how a car dives.
+priv fn reach_of(s: Support) -> f64 { if s is .Vehicle | .Drone { 1.5 } else { 6.0 } }
+
+/// Camera weight the feel was tuned at.
+priv fn usual_kg(s: Support) -> f64 {
+    match s {
+        .Shoulder | .Hip => 9.0
+        .Stabilizer => 16.0
+        .Drone => 4.0
+        .Slider => 6.0
+        _ => 20.0
+    }
+}
+
+/// How a mount gives. Everything follows from the move: at rest, everything but a drone is still.
+priv struct Give {
+    /// Metres the lens falls behind per m/s² across, along and up.
+    pub flex: Vec3 = Vec3 {}
+    /// Degrees the head falls behind per 100°/s².
+    pub drag: f64 = 0.0
+    /// Seconds whoever turns the head runs behind the subject.
+    pub behind_s: f64 = 0.0
+    /// Degrees of nod per m/s² of braking, and of lean per m/s² sideways.
+    pub nod: f64 = 0.0
+    pub lean: f64 = 0.0
+    /// How quickly it rings and how soon that dies.
+    pub hz: f64 = 2.0
+    pub damping: f64 = 0.7
+    /// Track, road or air: metres and degrees at full speed, how fast, and what counts as full speed.
+    pub rumble_m: f64 = 0.0
+    pub rumble_deg: f64 = 0.0
+    pub rumble_hz: f64 = 6.0
+    /// The same for its position, where that wanders more slowly.
+    pub wander_hz: f64 = 0.0
+    pub full_speed: f64 = 1.0
+    /// Share of the rumble left when it is not moving.
+    pub idle: f64 = 0.0
+}
+
+priv fn give_of(s: Support) -> Give {
+    match s {
+        .Lock | .Virtual | .Shoulder | .Hip => Give {}
+        .Head => Give { drag: 0.14, hz: 2.3, damping: 0.62 }
+        .Slider => Give { flex: v3(0.0003, 0.0003, 0.0), drag: 0.12, nod: 0.02, hz: 3.4, damping: 0.55, rumble_m: 0.0001, rumble_deg: 0.004, rumble_hz: 7.0 }
+        .Dolly => Give { flex: v3(0.0007, 0.0010, 0.0), drag: 0.14, nod: 0.055, lean: 0.03, hz: 2.4, damping: 0.42, rumble_m: 0.00035, rumble_deg: 0.009, rumble_hz: 6.2, full_speed: 1.5 }
+        .Pedestal => Give { flex: v3(0.0, 0.0, 0.0012), drag: 0.12, nod: 0.02, hz: 2.6, damping: 0.55 }
+        .Jib => Give { flex: v3(0.009, 0.004, 0.018), drag: 0.14, behind_s: 0.045, nod: 0.09, lean: 0.05, hz: 1.05, damping: 0.18 }
+        .Crane => Give { flex: v3(0.018, 0.006, 0.038), drag: 0.15, behind_s: 0.040, nod: 0.14, lean: 0.06, hz: 0.65, damping: 0.16 }
+        .Stabilizer => Give { flex: v3(0.004, 0.004, 0.004), drag: 0.35, nod: 0.12, lean: 0.20, hz: 0.62, damping: 0.55 }
+        .Vehicle => Give { flex: v3(0.003, 0.002, 0.006), drag: 0.10, nod: 0.24, lean: 0.20, hz: 1.5, damping: 0.34, rumble_m: 0.0035, rumble_deg: 0.05, rumble_hz: 3.8, full_speed: 12.0 }
+        // A drone leans into the turn that a car leans out of.
+        .Drone => Give { flex: v3(0.060, 0.040, 0.030), drag: 0.18, behind_s: 0.100, nod: -0.22, lean: -0.75, hz: 0.7, damping: 0.62, rumble_m: 0.028, rumble_deg: 0.03, rumble_hz: 1.1, wander_hz: 0.28, full_speed: 8.0, idle: 0.5 }
+    }
+}

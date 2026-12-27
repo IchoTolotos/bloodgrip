@@ -1,0 +1,177 @@
+/// Grip's rehearsal film: one hall, seven ways of carrying a camera through it.
+///
+/// `--set take=shoulder|run|dolly|crane|drone|whip|jib`, `--set hand=none` for the same move with
+/// nobody holding it, `--set hand=bloodshot` for Bloodshot's own handheld drift on it, `--set kg=30`, `--set shake=2`, `--set seed=4`. The motion report prints first.
+namespace bloodshot.grip_film
+
+priv struct Rehearsal { hall: Hall, take: grip.Take, hand: str }
+
+/// The red stand-in's face and the blue one's.
+priv const RED: grip.Vec3 = grip.Vec3 { x: 0.75, y: 1.5, z: -1.6 }
+priv const BLUE: grip.Vec3 = grip.Vec3 { x: -1.35, y: 1.5, z: -6.2 }
+
+/// Holds both of them in frame from the right-hand side.
+priv const BETWEEN: grip.Vec3 = grip.Vec3 { x: 0.12, y: 1.42, z: -2.4 }
+
+/// Seconds each take runs.
+priv const LENGTH_S: f64 = 8.0
+
+priv fn choreograph(name: str) -> grip.Shot {
+    match name {
+        // Already walking when we cut in, through the door, up to the red one, then past to the blue.
+        "shoulder" => {
+            let s = grip.Shot.on(.Shoulder)
+            s.mark(-1.0, grip.v3(-0.1, 1.55, 9.6), grip.v3(0.1, 1.45, 0.0))
+            s.mark(2.6, grip.v3(0.05, 1.55, 4.6), grip.v3(0.4, 1.45, -1.6))
+            s.mark(5.2, grip.v3(0.85, 1.52, 1.35), BETWEEN)
+            s.pull(5.7, 6.6, BLUE)
+            s
+        }
+        "run" => {
+            let s = grip.Shot.on(.Hip)
+            s.mm = 28.0
+            s.mark(-0.8, grip.v3(0.1, 0.95, 11.0), grip.v3(0.2, 1.1, 0.0))
+            s.mark(2.0, grip.v3(0.0, 0.95, 4.6), grip.v3(0.3, 1.2, -3.0))
+            s.mark(4.0, grip.v3(-0.6, 0.95, -1.0), grip.v3(-1.0, 1.25, -7.0))
+            s.mark(6.0, grip.v3(-0.2, 1.0, -4.4), BLUE)
+            // The horizon tips as we close in.
+            s.roll(3.2, 0.0)
+            s.roll(6.0, -5.0)
+            s
+        }
+        "dolly" => {
+            let s = grip.Shot.on(.Dolly)
+            s.mm = 50.0
+            s.stop = 2.8
+            s.mark(-0.8, grip.v3(1.1, 1.40, 4.6), BETWEEN)
+            s.mark(4.4, grip.v3(1.1, 1.40, 1.0), BETWEEN)
+            s.pull(5.2, 6.4, BLUE)
+            s
+        }
+        "crane" => {
+            let s = grip.Shot.on(.Crane)
+            s.arm = .Some(grip.v3(-0.2, 1.1, 5.0))
+            s.stop = 5.6
+            s.mark(0.3, grip.v3(-0.2, 3.9, 0.9), grip.v3(-0.2, 1.0, -7.0))
+            s.mark(5.2, grip.v3(-0.3, 1.45, 1.2), RED)
+            s
+        }
+        "jib" => {
+            let s = grip.Shot.on(.Jib)
+            let pivot = grip.v3(-1.0, 1.2, 3.6)
+            s.arm = .Some(pivot)
+            s.mark(0.4, pivot.add(grip.heading(-10.0, -18.0).scale(2.4)), RED)
+            s.mark(4.4, pivot.add(grip.heading(28.0, 34.0).scale(2.4)), RED)
+            s
+        }
+        "drone" => {
+            let s = grip.Shot.on(.Drone)
+            s.mm = 24.0
+            s.stop = 8.0
+            s.mark(-1.0, grip.v3(0.0, 1.9, 11.5), grip.v3(0.0, 1.5, 0.0))
+            s.mark(1.8, grip.v3(0.0, 1.55, 4.6), grip.v3(0.6, 1.5, -4.0))
+            s.mark(4.2, grip.v3(-0.2, 2.2, -1.4), grip.v3(-1.0, 1.4, -6.6))
+            s.mark(6.6, grip.v3(1.3, 2.5, -5.4), BLUE)
+            s.mark(9.4, grip.v3(0.5, 3.0, -9.8), BLUE)
+            s
+        }
+        _ => {
+            let s = grip.Shot.on(.Shoulder)
+            s.mark(0.0, grip.v3(-0.9, 1.55, -3.4), RED)
+            s.whip(2.4, 3.25, BLUE, grip.Landing {})
+            s.look(6.0, BLUE)
+            s
+        }
+    }
+}
+
+/// Bloodshot's drift, sized by eye for a shoulder. It knows the time but not the move.
+priv const DRIFT: bloodshot.CameraOffset = bloodshot.CameraOffset { truck: 0.012, lift: 0.010, dolly: 0.006, pan_deg: 0.35, tilt_deg: 0.30, roll_deg: 0.30 }
+
+priv fn drifted(take: grip.Take, t: f32, aspect: f32) -> bloodshot.Camera3D {
+    take.bare_camera(t, aspect).moved(bloodshot.Handheld { range: DRIFT, seed: 7u32 }.at(t.to_f64()))
+}
+
+priv fn Rehearsal.camera(r: Rehearsal, t: f32, aspect: f32) -> bloodshot.Camera3D {
+    match r.hand {
+        "none" => r.take.bare_camera(t, aspect)
+        "bloodshot" => drifted(r.take, t, aspect)
+        _ => r.take.camera(t, aspect)
+    }
+}
+
+impl bloodshot.Painter for Rehearsal {
+    fn draw(r: Rehearsal, sample: bloodshot.Sample, mut stage: bloodshot.Stage, mut v: ui.View<bloodshot.PreviewMsg>) {
+        v.stack("hall", ui.Box { w: ui.Sizing.Fill, h: ui.Sizing.Fill }) { mut _v =>
+            let t = bloodshot.secs(sample.t_ns)
+            let aspect = stage.canvas.w / stage.canvas.h
+            let open = r.camera(t, aspect)
+            let close = r.camera(t + stage.shutter_s, aspect)
+            let air = bloodshot.v3(0.26, 0.29, 0.33)
+            stage.scene3d.begin_shutter(open, close, bloodshot.Trace3D {
+                spp: 32u32, bounces: 4u32, denoise_passes: 3u32, coverage_filter: 0.6, exposure: 1.0
+                environment: air, zenith: bloodshot.v3(0.30, 0.36, 0.44)
+                fog: bloodshot.Fog { density: 0.012, start_m: 3.0, color: air, max_opacity: 0.8 }
+            })
+            r.hall.draw(mut stage.scene3d)
+            stage.set_cinema_grade(bloodshot.gpu.CinemaGrade { log_contrast: 1.10, bloom_threshold: 1.6, bloom_intensity: 0.03, bloom_radius_px: 14.0, vignette: 0.12 })
+        }
+    }
+}
+
+priv struct Asked { name: str, hand: str, kg: f64, shake: f64, seed: i64 }
+
+priv fn ask(mut p: bloodshot.FilmParams) -> Asked fails { bloodshot.Error } {
+    Asked {
+        name: p.choice(bloodshot.ChoiceParam { name: "take", domain: .Camera, initial: "shoulder", choices: ["shoulder", "run", "dolly", "crane", "jib", "drone", "whip"], help: "Which move to film" })?
+        hand: p.choice(bloodshot.ChoiceParam { name: "hand", domain: .Camera, initial: "grip", choices: ["grip", "none", "bloodshot"], help: "Whose hand is on the camera" })?
+        kg: p.float(bloodshot.FloatParam { name: "kg", domain: .Camera, initial: 0.0, min: 0.0, max: 200.0, help: "Camera weight, 0 for the usual" })?
+        shake: p.float(bloodshot.FloatParam { name: "shake", domain: .Camera, initial: 1.0, min: 0.0, max: 4.0, help: "How much of the body shows" })?
+        seed: p.integer(bloodshot.IntParam { name: "seed", domain: .Camera, initial: 1, min: 0, max: 100000, help: "Another take of the same move" })?
+    }
+}
+
+priv fn perform(a: Asked) -> grip.Take fails { grip.Error } {
+    let shot = choreograph(a.name)
+    shot.operator.shake = a.shake
+    shot.operator.seed = a.seed.to_u64()
+    if a.kg > 0.0 { shot.operator.kg = .Some(a.kg) }
+    shot.take(0.0, LENGTH_S)?
+}
+
+priv fn film(move take: grip.Take, hand: str) -> bloodshot.Scene<Rehearsal> fails { bloodshot.Error } {
+    let g = bloodshot.Geometry3D {}
+    let hall = build(mut g)?
+    let seq = bloodshot.Seq.new()
+    let _ = seq.beat("Start")
+    let length = bloodshot.ms((1000.0 * LENGTH_S).to_u64())
+    seq.seek(length)
+    let whips = take.scene_whips()
+    bloodshot.Scene<Rehearsal> {
+        title: "Grip", duration_ns: length, rig: Rehearsal { hall, take: move take, hand: hand.clone() }, geometry: move g
+        spec: bloodshot.CanvasSpec.hd1080p60(), tl: seq.compile_timeline()?, audio: [], whips: move whips
+    }
+}
+
+pub fn main() -> u8 {
+    provide { bloodshot.FilmHost } {
+        let params = try { bloodshot.FilmParams.parse(std.os.args())? } catch { u => return cli.report(u) }
+        try {
+            params.apply_cli_overrides()?
+            let asked = ask(mut params)?
+            let .Some(opts) = params.finish()? else { return 0u8 }
+            let take = perform(asked)?
+            // Bloodshot's drift is not a Grip hand, so the finished camera is checked from outside.
+            let report = if asked.hand == "bloodshot" {
+                let how = grip.Inspection { to_s: LENGTH_S, fps: 60.0, limits: take.support.limits(), whips: take.whips.clone() }
+                grip.inspect("drift", how) { t => grip.pose_of(drifted(take, t.to_f32(), 16.0 / 9.0), 1.0) }?
+            } else { take.check(60.0) }
+            report.insert(take.touches(solids(), 0.18))
+            std.sys.Stdio.eprintln(report.text().trim())
+            bloodshot.run_scene_cli(film(move take, asked.hand)?, opts)
+        } catch {
+            bloodshot.Error { detail, .. } => { std.sys.Stdio.eprintln("grip: $detail"); 1u8 }
+            grip.Error { detail } => { std.sys.Stdio.eprintln("grip: $detail"); 1u8 }
+        }
+    }
+}
