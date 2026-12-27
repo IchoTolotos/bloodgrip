@@ -43,9 +43,9 @@ here in the same way, from 0.5 Hz. The hover keeps only what is slower than two 
 |---|---|---|
 | `.Vehicle` | Four hours in two cars (comma2k19), checked against three more on asphalt and cobbles ([PVS](https://www.kaggle.com/datasets/jefmenegazzo/pvs-passive-vehicular-sensors-datasets)) | The shake is the recording. It nods 0.16° for each m/s² of braking and leans 0.25° for each m/s² in a corner |
 | `.Drone` | Flight logs of a DJI Phantom 4 Pro, twelve hovers and a Freefly Astro with its gimbal's own log, and the sea horizon in one 4K video | The lens stays level: it shook by less than 0.02° while the craft tipped by 30°, and once the horizon crept by 0.15° in three seconds. Hovering, it drifts 4 to 6 cm. After braking hard it slides back by up to 40 cm |
-| `.Fpv` | Two racing drones' logs | It banks as far as the turn takes: 5 to 6° for each m/s² |
+| `.Fpv` | Two racing drones' logs | It banks as far as the turn takes, 5 to 6° for each m/s², and needs about a second to roll from one side to the other: 1.2 s in the middle of 18 real reversals |
 | `.Gimbal` | 980 walks through houses from [RealEstate10K](https://google.github.io/realestate10k/), mostly on gimbals as far as the pictures show | The gimbal takes the turning and a good part of the bounce. The sideways sway of the walker stays |
-| `.Stabilizer` | *Wide Open* (2016), one five-minute take with a credited Steadicam operator, tracked from the picture | A Steadicam floats two to three times as much as a gimbal, slowly, in every direction |
+| `.Stabilizer` | *Wide Open* (2016), one five-minute take with a credited Steadicam operator, tracked from the picture | A Steadicam floats two to three times as much as a gimbal, slowly, in every direction. The default keeps to the calm half of the take, about 1.6 times a gimbal; `breath = 1.6` gives all of it |
 | `.Head` | A basketball camera operator's pans, 2016 | Real pans peak at 28° a second as a rule and 65 at most, inside the limits here |
 
 - **Guessed on the way:** the lens of the Steadicam take, so its sizes may be a quarter off. RealEstate10K has no

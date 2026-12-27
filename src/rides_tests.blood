@@ -96,14 +96,32 @@ test "a racing drone banks as far as the turn asks" {
     assert t.at(4.1).roll_deg > 25.0
 }
 
+test "a racing drone rolls from one side to the other without snapping over" {
+    // Eighteen reversals in two real logs: from a tenth to nine tenths in 0.7 to 1.8 seconds as a rule, 1.2 in the
+    // middle, at 30 to 150 degrees a second. The first version took half a second here and peaked at 180.
+    let s = Shot.on(.Fpv)
+    s.operator = Operator { tremor: 0.0 }
+    for i in 0..7 { s.mark(-1.6 + 2.0 * i.to_f64(), v3(if i % 2 == 0 { 4.7 } else { -4.7 }, 2.0, 30.0 - 18.0 * i.to_f64()), v3(0.0, 2.0, -9000.0)) }
+    let t = s.take(0.0, 8.0)?
+    let most: f64 = 0.0
+    let quickest: f64 = 0.0
+    for i in 1..400 {
+        let roll = t.at(0.02 * i.to_f64()).roll_deg
+        most = std.f64.max(most, roll.abs())
+        quickest = std.f64.max(quickest, 50.0 * (roll - t.at(0.02 * (i - 1).to_f64()).roll_deg).abs())
+    }
+    assert most > 35.0 && most < 55.0
+    assert quickest > 50.0 && quickest < 95.0
+}
+
 test "a Steadicam floats, a gimbal holds, and neither bounces like a hand" {
     for seed in 1..4 {
         let cam = off_plan(.Stabilizer, 1.3, seed)?
         let gimbal = off_plan(.Gimbal, 1.3, seed)?
         let hand = off_plan(.Shoulder, 1.3, seed)?
-        assert size_of(cam, 5) > 1.6 * size_of(gimbal, 5)
-        // The horizon of the tracked take strays by 0.1 to 0.7 degrees.
-        assert size_of(cam, 5) > 0.2 && most_of(cam, 5) < 2.0
+        assert size_of(cam, 5) > 1.3 * size_of(gimbal, 5)
+        // The horizon of the tracked take strays by 0.1 to 0.7 degrees. The default stays at the calm end.
+        assert size_of(cam, 5) > 0.12 && size_of(cam, 5) < 0.45
         let quick: fn([Six]) -> f64 = { x => size_of([Six { v: [0.0, 0.0, 0.0, 0.0, 50.0 * (x[i].v[4] - x[i - 1].v[4]), 0.0] } for i in 1..x.len()], 4) }
         assert quick(gimbal) < quick(cam) && quick(cam) < 0.6 * quick(hand)
     }

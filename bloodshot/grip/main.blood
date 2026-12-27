@@ -96,15 +96,15 @@ priv fn choreograph(name: str) -> grip.Shot {
             s.mark(4.2, grip.v3(-0.2, 3.0, 7.0), grip.v3(0.0, 2.6, -120.0))
             s
         }
-        // In and out between the lamp posts.
+        // In and out between the lamp posts, crossing the road every 36 metres.
         "fpv" => {
             let s = grip.Shot.on(.Fpv)
             s.mm = 20.0
             s.stop = 8.0
             let far = grip.v3(0.0, 1.8, -400.0)
-            for i in 0..7 {
+            for i in 0..6 {
                 let side: f64 = if i % 2 == 0 { 1.0 } else { -1.0 }
-                s.mark(-1.6 + 2.0 * i.to_f64(), grip.v3((POST_X + 0.6) * side, 2.3 + 0.7 * side, post_z(i) + 18.0), far)
+                s.mark(-1.6 + 2.6 * i.to_f64(), grip.v3((POST_X + 0.6) * side, 2.3 + 0.7 * side, post_z(2 * i) + 18.0), far)
             }
             s
         }

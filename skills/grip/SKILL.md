@@ -71,7 +71,8 @@ A new shot has a 35 mm lens on 36 mm film at f/4: `shot.mm`, `shot.gate_mm`, `sh
 - **Keep to one side of them:** `shot.follow(..)` takes the same, but its offset is in scene axes and never turns.
   Both soften a sudden start or stop. Add no marks or turns inside that stretch. If it ends before the take does, the camera rolls to a stop. In narrow places check with `touches`.
 - **Car mount:** `.Vehicle` with `trail`, or with `follow` if the car goes straight. It stays bolted on through hard braking. The street is an ordinary one: `operator.tremor = 0.4` for a smooth road or a stabilised car rig, `4` for crawling over cobbles.
-- **Racing drone:** `.Fpv` with marks left and right of the gaps, about 2 s apart for 18 m. Let it look far ahead. Leave `roll` alone, it banks by itself.
+- **Steadicam float:** `operator.breath` sets it. `0.4` is nearly a gimbal, `1` a calm operator, `1.6` as much as a real five-minute take floats.
+- **Racing drone:** `.Fpv` with marks left and right of the gaps, 2.5 s apart or more for an easy weave, 2 s for a hard one. Let it look far ahead. Leave `roll` alone, it banks by itself.
 - **Position and aim apart:** `shot.stand(t, eye)` moves only the camera, `shot.look(t, point)` only the head.
 - **Turn from one person to another:** `shot.pan(2.0, 3.6, point)`. Two `look`s would drag the aim through the empty space between them, or through the camera.
 - **Whip, then move on:** `mark(0.0, here, a)`, `whip(1.5, 2.2, b, ..)`, `hold(4.6)`, `mark(9.0, there, b)`.

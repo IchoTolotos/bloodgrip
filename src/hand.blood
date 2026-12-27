@@ -293,6 +293,35 @@ priv fn road_at(speed: f64) -> (f64, f64) {
     if v < 1.0 { (going * std.f64.pow(v, 0.9), going * std.f64.pow(v, 0.4)) } else { (std.f64.sqrt(v), 1.0) }
 }
 
+/// Seconds a pilot spreads a change of bank over, before the turn and after it.
+priv const PILOT_S: f64 = 0.66
+
+/// Averaged over `half` readings on either side, three times over. It starts before a change as much as it ends after.
+priv fn foreseen(x: [f64], half: u64) -> Vec<f64> {
+    let n = x.len()
+    let now: Vec<f64> = [q for q in x]
+    for _ in 0..3 {
+        let sum: Vec<f64> = [0.0]
+        for i in 0..n { sum.push(sum[i] + now[i]) }
+        for i in 0..n {
+            let a = if i > half { i - half } else { 0 }
+            let b = std.num.min<u64>(i + half + 1, n)
+            now[i] = (sum[b] - sum[a]) / (b - a).to_f64()
+        }
+    }
+    now
+}
+
+/// How far a craft with its lens fixed to it leans into the turns ahead. The pull of the path itself may turn
+/// round in an instant; a pilot rolls through that in about a second.
+priv fn banking(base: [Six], acc: [Six], dt: f64) -> Vec<f64> {
+    let half = (0.5 * PILOT_S / dt).to_u64()
+    let across = foreseen([q.v[0] for q in acc], half)
+    let along = foreseen([q.v[1] for q in acc], half)
+    let heading = foreseen([q.v[3] for q in base], half)
+    [std.f64.atan((across[i] * std.f64.cos(heading[i] * RAD) - along[i] * std.f64.sin(heading[i] * RAD)) / 9.81) / RAD for i in 0..base.len()]
+}
+
 /// Everything that is not a person: track, arm, road and air.
 priv fn mounted(base: [Six], start: f64, dt: f64, give: Give, luck: Luck, weight: Weight, whips: [Stretch]) -> Layers {
     let n = base.len()
@@ -324,7 +353,7 @@ priv fn mounted(base: [Six], start: f64, dt: f64, give: Give, luck: Luck, weight
             -give.flex.x * side, -give.flex.y * forward, -give.flex.z * soft(a[2], 14.0)
             -drag * soft(a[3], 700.0) / 100.0 - behind * soft(v[3] - known_pan[i], 60.0)
             give.nod * forward - drag * soft(a[4], 700.0) / 100.0 - behind * soft(v[4] - known_tilt[i], 60.0)
-            if give.banks { std.f64.atan(side / 9.81) / RAD } else { -give.lean * side }
+            -give.lean * side
         ] }, c, s))
         let shake = Six {}
         let rates: [f64; 5] = [0.29, 0.47, 0.74, 1.0, 1.46]
@@ -345,6 +374,10 @@ priv fn mounted(base: [Six], start: f64, dt: f64, give: Give, luck: Luck, weight
     }
     let response = spring(pull, dt, give.hz * weight.ring, give.damping)
     for i in 0..n { for k in 0..6 { response[i].v[k] *= weight.swing } }
+    if give.banks {
+        let bank = banking(base, acc, dt)
+        for i in 0..n { response[i].v[5] += bank[i] }
+    }
     Layers { breath: Vec.filled(n, Six {}), steps: Vec.filled(n, Six {}), response: move response, tremor: move tremor }
 }
 
@@ -352,8 +385,9 @@ priv fn mounted(base: [Six], start: f64, dt: f64, give: Give, luck: Luck, weight
 /// sway that comes with walking.
 @derive(Copy)
 priv struct Float { pub steps: [f64; 6], pub breath: f64, pub sway: f64 }
-/// Sized on a five-minute Steadicam take, tracked from the picture.
-priv const STEADICAM: Float = Float { steps: [0.95, 0.95, 0.40, 0.13, 0.07, 0.10], breath: 0.85, sway: 1.0 }
+/// Sized on the calm half of a five-minute Steadicam take, tracked from the picture. The whole take floats about
+/// 1.6 times as much, which read as too strong for a default.
+priv const STEADICAM: Float = Float { steps: [0.95, 0.95, 0.40, 0.09, 0.05, 0.07], breath: 0.52, sway: 0.62 }
 /// Sized on 980 walks through houses from RealEstate10K, most of them on gimbals.
 priv const GIMBAL: Float = Float { steps: [0.95, 0.95, 0.40, 0.08, 0.035, 0.05], breath: 0.30, sway: 0.4 }
 
