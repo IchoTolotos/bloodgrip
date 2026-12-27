@@ -20,7 +20,7 @@ let take = shot.take(0.0, 6.0)?
 
 Bloodshot has the lens, the crane curve, impacts, tripod rumble and a handheld drift. The drift knows the time but not the move, so it looks the same standing still and running. In Grip the steps and the swing come out of the move:
 
-- **Footfalls** follow the ground the camera covers. It takes longer steps before quicker ones, and none when it stops.
+- **Footfalls** follow the ground the camera covers. Each landing kicks the lens, hard at a run and barely at a walk. When the camera stops, so do the steps.
 - **Weight** shows when the move starts, brakes and turns. `kg` makes it swing further and slower.
 - **Every support gives in its own way.** A crane bounces as it settles, a car dives on the brakes, a drone leans into the turn.
 - **A checker reads the move for you.** An agent cannot see a jerk in a still. Grip says where it is and what caused it. For its own takes it tries a fix first and tells you the one that works.
@@ -73,6 +73,6 @@ source env.sh && "$BLOOD_BIN" test
 
 ## Where the numbers come from
 
-The shoulder, the hip and the checker come from a Blender camera kit made for a film. Their raw layers match it to eight decimals, and the reference numbers are checked in. At normal settings Grip makes the steps and the swing three to five times as strong as the kit did. The other supports are newer and tuned by eye. The limits are rehearsal limits for believable moves, not manufacturers' figures.
+The shoulder, the hip and the checker come from a Blender camera kit made for a film. Their raw layers match it to eight decimals, and the reference numbers are checked in. At normal settings Grip makes the steps and the swing three to five times as strong as the kit did, and adds the impact of each foot. The other supports are newer and tuned by eye. The limits are rehearsal limits for believable moves, not manufacturers' figures.
 
 MIT licensed.
