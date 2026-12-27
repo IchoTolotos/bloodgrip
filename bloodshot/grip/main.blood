@@ -1,7 +1,7 @@
 /// Grip's rehearsal film: one hall, seven ways of carrying a camera through it.
 ///
 /// `--set take=shoulder|run|dolly|crane|drone|whip|jib`, `--set hand=none` for the same move with
-/// nobody holding it, `--set hand=bloodshot` for Bloodshot's own handheld drift on it, `--set kg=30`, `--set shake=2`, `--set seed=4`. The motion report prints first.
+/// nobody holding it, `--set hand=rough` for a loose hand, `--set hand=bloodshot` for Bloodshot's own handheld drift on it, `--set kg=30`, `--set shake=2`, `--set seed=4`. The motion report prints first.
 namespace bloodshot.grip_film
 
 priv struct Rehearsal { hall: Hall, take: grip.Take, hand: str }
@@ -124,7 +124,7 @@ priv struct Asked { name: str, hand: str, kg: f64, shake: f64, seed: i64 }
 priv fn ask(mut p: bloodshot.FilmParams) -> Asked fails { bloodshot.Error } {
     Asked {
         name: p.choice(bloodshot.ChoiceParam { name: "take", domain: .Camera, initial: "shoulder", choices: ["shoulder", "run", "dolly", "crane", "jib", "drone", "whip"], help: "Which move to film" })?
-        hand: p.choice(bloodshot.ChoiceParam { name: "hand", domain: .Camera, initial: "grip", choices: ["grip", "none", "bloodshot"], help: "Whose hand is on the camera" })?
+        hand: p.choice(bloodshot.ChoiceParam { name: "hand", domain: .Camera, initial: "grip", choices: ["grip", "rough", "none", "bloodshot"], help: "Whose hand is on the camera" })?
         kg: p.float(bloodshot.FloatParam { name: "kg", domain: .Camera, initial: 0.0, min: 0.0, max: 200.0, help: "Camera weight, 0 for the usual" })?
         shake: p.float(bloodshot.FloatParam { name: "shake", domain: .Camera, initial: 1.0, min: 0.0, max: 4.0, help: "How much of the body shows" })?
         seed: p.integer(bloodshot.IntParam { name: "seed", domain: .Camera, initial: 1, min: 0, max: 100000, help: "Another take of the same move" })?
@@ -135,6 +135,7 @@ priv fn perform(a: Asked) -> grip.Take fails { grip.Error } {
     let shot = choreograph(a.name)
     shot.operator.shake = a.shake
     shot.operator.seed = a.seed.to_u64()
+    if a.hand == "rough" { shot.operator.manner = .Rough }
     if a.kg > 0.0 { shot.operator.kg = .Some(a.kg) }
     shot.take(0.0, LENGTH_S)?
 }

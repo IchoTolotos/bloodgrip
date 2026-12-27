@@ -16,24 +16,20 @@ priv fn move_back(t: f64) -> Six { six_at(0.0, 0.0, 0.0, 50.0 * cubic(t / 1.5) -
 
 priv fn as_pose(s: Six) -> Pose { Pose { eye: eye_of(s), pan_deg: s.v[3], tilt_deg: s.v[4], roll_deg: s.v[5] } }
 
-priv fn farthest(got: Layers, want: [f64]) -> f64 {
+/// The third of the four layers the kit wrote down. The others are recordings now.
+priv fn farthest(got: [Six], want: [f64]) -> f64 {
     let far: f64 = 0.0
-    for r in 0..PARITY_AT.len() {
-        let i = PARITY_AT[r]
-        let all = [got.breath[i], got.steps[i], got.response[i], got.tremor[i]]
-        for l in 0..4 { for k in 0..6 { far = std.f64.max(far, (all[l].v[k] - want[24 * r + 6 * l + k]).abs()) } }
-    }
+    for r in 0..PARITY_AT.len() { for k in 0..6 { far = std.f64.max(far, (got[PARITY_AT[r]].v[k] - want[24 * r + 12 + k]).abs()) } }
     far
 }
 
-test "the carried and rough hands match the Blender kit on every layer and axis" {
+test "the give of the steady and the loose hand matches the Blender kit on every axis" {
     let base: Vec<Six> = [move_smooth(i.to_f64() / 120.0) for i in 0..721]
     let dt: f64 = 1.0 / 120.0
-    let w = Weight {}
-    assert farthest(carried(base, 0.0, dt, false, Luck { units: carry_shoulder_units() }, 0.7, w, []), carry_shoulder_expected()) < 1.0e-8
-    assert farthest(carried(base, 0.0, dt, true, Luck { units: carry_hip_units() }, 0.7, w, []), carry_hip_expected()) < 1.0e-8
-    assert farthest(rough(base, 0.0, dt, false, Luck { units: classic_shoulder_units() }, 0.7, w, []), classic_shoulder_expected()) < 1.0e-8
-    assert farthest(rough(base, 0.0, dt, true, Luck { units: classic_hip_units() }, 0.7, w, []), classic_hip_expected()) < 1.0e-8
+    assert farthest(leaning(base, 0.0, dt, false, Weight {}, []), carry_shoulder_expected()) < 1.0e-8
+    assert farthest(leaning(base, 0.0, dt, true, Weight {}, []), carry_hip_expected()) < 1.0e-8
+    assert farthest(recoiling(base, 0.0, dt, false, Weight {}, []), classic_shoulder_expected()) < 1.0e-8
+    assert farthest(recoiling(base, 0.0, dt, true, Weight {}, []), classic_hip_expected()) < 1.0e-8
 }
 
 priv fn agrees(seconds: f64, fps: f64, peaks: [Known], marks: [Known], pose: f64 -> Six) -> bool {

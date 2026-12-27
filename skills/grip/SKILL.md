@@ -84,7 +84,7 @@ A new shot has a 35 mm lens on 36 mm film at f/4: `shot.mm`, `shot.gate_mm`, `sh
 `shot.operator` holds `shake` for everything, then `breath`, `steps`, `response` and `tremor`. Each runs from 0 to 4, with 1 as tuned.
 
 - `kg = .Some(30.0)` is a heavy camera: it swings further and slower and trembles less. From a sixth of the usual to six times, but only 14 to 30 on a vehicle and 2.7 to 6 on a drone.
-- `manner = .Rough` for documentary and panic, on `.Shoulder` and `.Hip`. The default `.Carried` is a professional.
+- `manner = .Rough` for documentary and panic, on `.Shoulder` and `.Hip`: a small camera in both hands, exactly as recorded. The default `.Carried` is a film operator, about half as shaky.
 - `step_m` is one stride, 0.70 m.
 - `seed` is another take of the same move.
 - **A phone:** `.Shoulder`, `mm = 26.0`, `stop = 0.0`, `kg = .Some(2.0)`, `manner = .Rough`.

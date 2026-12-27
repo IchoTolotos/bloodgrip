@@ -58,6 +58,12 @@ pub fn Limits.eased(l: Limits, k: f64) -> Limits {
     Limits { travel: l.travel.eased(k), turn: l.turn.eased(k), corner: l.corner * k, whip: l.whip.eased(k) }
 }
 
+/// What a running body may do to a camera. Feet hardly throw it about, but they turn it very abruptly: the
+/// recordings at a run reach half of this, with a small camera.
+pub fn Limits.in_hand(l: Limits) -> Limits {
+    Limits { travel: budget(2.0 * l.travel.speed, 2.0 * l.travel.acceleration, 3.0 * l.travel.jolt), turn: budget(2.0 * l.turn.speed, 6.0 * l.turn.acceleration, 12.0 * l.turn.jolt), corner: 4.0 * l.corner, whip: l.whip.eased(4.0) }
+}
+
 pub fn Support.limits(s: Support) -> Limits {
     let still = budget(0.001, 0.02, 0.4)
     match s {

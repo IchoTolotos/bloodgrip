@@ -20,7 +20,7 @@ let take = shot.take(0.0, 6.0)?
 
 Bloodshot has the lens, the crane curve, impacts, tripod rumble and a handheld drift. The drift knows the time but not the move, so it looks the same standing still and running. In Grip the steps and the swing come out of the move:
 
-- **Footfalls** follow the ground the camera covers. Each landing kicks the lens, hard at a run and barely at a walk. When the camera stops, so do the steps.
+- **Real hands.** Every step, breath and tremor is a recording of a real camera: a film operator holding still, and somebody walking and running with a camera in both hands. The steps follow the ground the camera covers, so when it stops, so do they. [Where the recordings come from](docs/recordings.md), and what is judged rather than measured.
 - **Weight** shows when the move starts, brakes and turns. `kg` makes it swing further and slower.
 - **Every support gives in its own way.** A crane bounces as it settles, a car dives on the brakes, a drone leans into the turn.
 - **A checker reads the move for you.** An agent cannot see a jerk in a still. Grip says where it is and what caused it. For its own takes it tries a fix first and tells you the one that works.
@@ -60,6 +60,7 @@ One hall, seven moves: `take=shoulder`, `run`, `dolly`, `crane`, `jib`, `drone`,
 | [src/shot.blood](src/shot.blood) | What you write |
 | [src/course.blood](src/course.blood), [src/take.blood](src/take.blood) | The path, the head, focus and lens |
 | [src/hand.blood](src/hand.blood), [src/support.blood](src/support.blood) | The body and the thirteen supports |
+| [src/recordings.blood](src/recordings.blood), [src/tape.blood](src/tape.blood) | Real cameras in real hands, and how they are played back |
 | [src/check.blood](src/check.blood), [src/joins.blood](src/joins.blood) | What can be wrong with a move |
 | [src/advice.blood](src/advice.blood), [src/report.blood](src/report.blood) | The advice, tested before it is given |
 | [bloodshot/grip](bloodshot/grip) | The bridge to `Camera3D` and the film |
@@ -73,6 +74,6 @@ source env.sh && "$BLOOD_BIN" test
 
 ## Where the numbers come from
 
-The shoulder, the hip and the checker come from a Blender camera kit made for a film. Their raw layers match it to eight decimals, and the reference numbers are checked in. At normal settings Grip makes the steps and the swing three to five times as strong as the kit did, and adds the impact of each foot. The other supports are newer and tuned by eye. The limits are rehearsal limits for believable moves, not manufacturers' figures.
+The checker and the give of the shoulder and the hip come from a Blender camera kit made for a film. They match it to eight decimals, and the reference numbers are checked in. The shake comes from [real recordings](docs/recordings.md), and the tests hold it to their size, speed and irregularity. The other supports are tuned by eye. The limits are rehearsal limits for believable moves, not manufacturers' figures.
 
-MIT licensed.
+MIT licensed. The walking and running recordings are CC BY 4.0, from the [TUM-VIE dataset](https://cvg.cit.tum.de/data/datasets/visual-inertial-event-dataset): keep the credit in `src/recordings.blood` when you copy it.

@@ -69,7 +69,7 @@ pub fn Take.check(t: Take, fps: f64) -> Report {
         let made = trace_of(t.from_s, t.to_s, rate) { s => t.at(s) }
         let note = "The body shoves the camera harder than anybody would."
         let fix = if t.support.is_carried() { "Lower shake, steps, response or tremor." } else { "Lower shake, response or tremor. A very light kg also trembles more." }
-        for f in faults(made, limits.eased(if t.support.is_carried() { 4.0 } else { 1.5 }), t.whips) {
+        for f in faults(made, if t.support.is_carried() { limits.in_hand() } else { limits.eased(1.5) }, t.whips) {
             if f.level is .Look { continue }
             found.push(Finding { rule: "shake.${f.rule}", note: note.clone(), fix: fix.clone(), longer: 1.0, group: 1, unit: f.unit.clone(), level: f.level, at_s: f.at_s, from_s: f.from_s, to_s: f.to_s, value: f.value, limit: f.limit })
         }
