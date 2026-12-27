@@ -190,7 +190,7 @@ priv fn Gear.parts(g: Gear, t: Take, leg: Leg, v: Pose, step: Step, ground: f64,
         .Dolly | .Pedestal | .Slider => {
             a.put(g.cart, .Black, upright(foot.sub(fore.scale(0.30)), way))
             a.rod(g, .Steel, foot.sub(fore.scale(0.25)).add(up.scale(0.25)), v.eye.sub(fore.scale(0.25)).sub(up.scale(0.09)), 0.055)
-            a.put(g.person, .Cloth, upright(foot.sub(fore.scale(0.80)).sub(right.scale(0.10)).add(up.scale(0.02)), v.pan_deg))
+            a.put(g.person, .Cloth, upright(foot.sub(fore.scale(0.80)).sub(right.scale(0.30)).add(up.scale(0.02)), v.pan_deg))
             // Track under the whole stretch.
             let from = t.planned(leg.from_s).eye
             let to = t.planned(leg.to_s).eye
@@ -240,18 +240,27 @@ priv fn Take.on_its_way(t: Take, l: Leg, s: f64) -> Pose {
     let speed = t.planned(x + 0.02).eye.sub(t.planned(x - 0.02).eye).scale(25.0)
     let gone = 0.5 * (1.0 - std.f64.exp(-(s - x).abs() / 0.5))
     let d = speed.scale(if s > x { gone } else { -gone })
-    Pose { eye: v.eye.add(v3(d.x, 0.0, d.z)), ..v }
+    // Whoever is on foot steps out of the way of what takes over.
+    let aside = if s > x && l.support.is_carried() { heading(v.pan_deg - 90.0, 0.0).scale(2.8 * gone) } else { Vec3 {} }
+    Pose { eye: v.eye.add(v3(d.x + aside.x, 0.0, d.z + aside.z)), ..v }
 }
 
 /// Everything that carries the camera during the take, from `open_s` to `close_s` of one exposure. Whoever has
 /// the camera has it; the others stand where they gave it away, or wait where they will get it.
 /// `ground` gives the height of the floor under a point.
 pub fn Gear.draw(g: Gear, mut s: bloodshot.Scene3D, t: Take, open_s: f64, close_s: f64, ground: Vec3 -> f64) {
+    g.draw_some(mut s, t, open_s, close_s, ground) { _ => true }
+}
+
+/// The same for only some of them. `wanted` is asked for each one that carries the camera, counting from 0 in
+/// the order they get it. Leave out whoever has it now while the picture is still taken through its lens.
+pub fn Gear.draw_some(g: Gear, mut s: bloodshot.Scene3D, t: Take, open_s: f64, close_s: f64, ground: Vec3 -> f64, wanted: u64 -> bool) {
     let legs = legs_of(t.shot, t.from_s, t.to_s)
     let has: u64 = 0
     for i in 0..legs.len() {
         let l = legs[i]
         if open_s >= l.from_s { has = i }
+        if !wanted(i) { continue }
         let from = t.planned(l.from_s).eye
         let to = t.planned(l.to_s).eye
         let d = to.sub(from)
@@ -262,7 +271,7 @@ pub fn Gear.draw(g: Gear, mut s: bloodshot.Scene3D, t: Take, open_s: f64, close_
         let close = g.parts(t, l, b, t.step(l, close_s), ground(b.eye), way)
         for k in 0..open.len() { s.moving_instance(open[k].mesh, open[k].pose, close[k].pose, open[k].paint.material()) }
     }
-    if legs[has].support is .Virtual { return }
+    if legs[has].support is .Virtual || !wanted(has) { return }
     let small: f32 = if legs[has].support is .Fpv { 0.42 } else { 1.0 }
     let a = held(t.at(open_s)).scaled(small, small, small)
     let b = held(t.at(close_s)).scaled(small, small, small)

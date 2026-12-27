@@ -105,7 +105,7 @@ let gear = grip.Gear.build(mut geometry)
 gear.draw(mut stage.scene3d, take, t, t + stage.shutter_s.to_f64()) { p => 0.0 }   // the height of the ground under a point
 ```
 
-Film it with a second take. In a shot that changes hands, each one stands where it gave the camera away. Never draw a take's gear in its own picture: the camera is inside it.
+Film it with a second take. In a shot that changes hands, each one stands where it gave the camera away. Never draw a take's gear in its own picture: the camera is inside it. To step out of the lens in the middle of a shot, use `draw_some` and leave out whoever has the camera until the view is half a metre away: `gear.draw_some(mut stage.scene3d, take, t, t1, ground) { k => k != has }`, counting from 0 in the order they get it. Move aside first and back second, so the housing never crosses the picture.
 
 ## Read the report
 
