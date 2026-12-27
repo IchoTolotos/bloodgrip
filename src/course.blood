@@ -102,8 +102,11 @@ priv fn Run.new(move keys: Vec<Key>, start: End, finish: End) -> Run {
     for i in 1..(n - 1) {
         let h = keys[i].at_s - keys[i - 1].at_s
         let k = keys[i + 1].at_s - keys[i].at_s
-        // Exact for even braking, and never more than the slower side can carry without running back.
-        pace[i] = std.f64.min((asked[i - 1] * k + asked[i] * h) / (h + k), 2.0 * std.f64.min(written[i - 1], written[i]))
+        // Exact for even braking, and never more than either side can carry without running back. From or to
+        // rest that is 2.5 times its average speed.
+        let before = (if i == 1 && start is .Rest { 2.4 } else { 2.0 }) * written[i - 1]
+        let after = (if i == n - 2 && finish is .Rest { 2.4 } else { 2.0 }) * written[i]
+        pace[i] = std.f64.min((asked[i - 1] * k + asked[i] * h) / (h + k), std.f64.min(before, after))
         gain[i] = 2.0 * (asked[i] - asked[i - 1]) / (h + k)
     }
     // From rest to rest through one mark it is at full speed there, so it must not slow down for the mark.
