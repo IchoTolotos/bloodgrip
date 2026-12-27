@@ -1,8 +1,8 @@
-/// `grip`: camera moves with weight. Marks in, one baked move and a motion report out. `std` only.
+/// `bloodgrip`: camera moves with weight. Marks in, one baked move and a motion report out. `std` only.
 Package {
-    name: "grip"
+    name: "bloodgrip"
     src: "."
     caps: []
     test_caps: [.Fs, .Stdio, .Env]
-    batches: [Batch { name: "grip", include: ["src/*.blood"] }]
+    batches: [Batch { name: "bloodgrip", include: ["src/*.blood"] }]
 }

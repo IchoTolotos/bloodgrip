@@ -1,7 +1,7 @@
 /// Moments that stay inside every limit and still look wrong: a kink, a stop nobody asked for, a pan
-/// that takes back what it did. An agent cannot see these in the numbers, so Grip points at them.
+/// that takes back what it did. An agent cannot see these in the numbers, so BloodGrip points at them.
 /// They are places to look, never faults.
-namespace grip
+namespace bloodgrip
 
 /// Motion at the rate it will be shown.
 priv struct Shown { pub first_s: f64, pub rate: f64, pub eyes: Vec<Vec3>, pub travel: Vec<Vec3>, pub turn: Vec<Vec3>, pub turned: Vec<Quat> }

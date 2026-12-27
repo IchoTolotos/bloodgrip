@@ -1,5 +1,5 @@
 /// Shots at the edges: hard brakes, tight corners, turns back to back, exact limits.
-namespace grip
+namespace bloodgrip
 
 priv fn refusal(s: Shot, to_s: f64) -> str { match try s.take(0.0, to_s) { .Ok(_) => "", .Err(e) => e.detail.clone() } }
 priv fn aside(pan: f64, far: f64) -> Vec3 { v3(0.0, 1.5, 0.0).add(heading(pan, 0.0).scale(far)) }

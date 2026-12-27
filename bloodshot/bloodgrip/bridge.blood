@@ -1,7 +1,7 @@
-/// Grip in Bloodshot: a take as a `Camera3D`, and any `Camera3D` as something Grip can check.
-/// Both use Y up and look along -Z, so points carry straight over. Grip counts in metres; if a scene
+/// BloodGrip in Bloodshot: a take as a `Camera3D`, and any `Camera3D` as something BloodGrip can check.
+/// Both use Y up and look along -Z, so points carry straight over. BloodGrip counts in metres; if a scene
 /// uses another unit, say how many metres one unit is.
-namespace grip
+namespace bloodgrip
 
 /// A point in a scene counted in metres.
 pub fn from_scene(p: bloodshot.V3) -> Vec3 { v3(p.x.to_f64(), p.y.to_f64(), p.z.to_f64()) }
@@ -45,8 +45,8 @@ pub fn Pose.camera(v: Pose, gate_mm: f64, stop: f64, aspect: f32, unit_m: f64) -
 /// The lens on 36 mm film with this height of view in a 16:9 picture.
 priv fn mm_of(fov_y_deg: f32) -> f64 { 10.125 / std.f64.tan(std.f64.clamp(fov_y_deg.to_f64(), 0.1, 179.0) * PI / 360.0) }
 
-/// Any Bloodshot camera, for `grip.inspect`:
-/// `grip.inspect("orbit", grip.Inspection { to_s: 4.0 }) { t => grip.pose_of(my_camera(t.to_f32()), 1.0) }?`
+/// Any Bloodshot camera, for `bloodgrip.inspect`:
+/// `bloodgrip.inspect("orbit", bloodgrip.Inspection { to_s: 4.0 }) { t => bloodgrip.pose_of(my_camera(t.to_f32()), 1.0) }?`
 pub fn pose_of(c: bloodshot.Camera3D, unit_m: f64) -> Pose {
     let eye = from_scene(c.eye).scale(unit_m)
     let d = from_scene(c.target).scale(unit_m).sub(eye)
@@ -73,7 +73,7 @@ test "a take and the camera made from it agree on where it stands, looks and foc
     assert (t.camera(1.0, 16.0 / 9.0).fov_y_deg - 32.27).abs() < 0.05
 }
 
-test "pan right, tilt up and bank right mean the same to Grip and to Bloodshot" {
+test "pan right, tilt up and bank right mean the same to BloodGrip and to Bloodshot" {
     let s = Shot.on(.Virtual)
     s.mark(0.0, v3(0.0, 1.5, 0.0), v3(0.0, 1.5, -5.0))
     s.roll(0.0, 12.0)

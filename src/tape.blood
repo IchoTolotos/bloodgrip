@@ -1,5 +1,5 @@
 /// A recording played as a loop, by the second or by the footfall.
-namespace grip
+namespace bloodgrip
 
 /// Readings a second.
 priv const TAPE_RATE: f64 = 40.0

@@ -1,14 +1,14 @@
 /// What an agent writes: where the camera stands, what it looks at and when.
 ///
 /// ```blood
-/// let shot = grip.Shot.on(.Shoulder)
-/// shot.mark(-0.8, grip.v3(0.0, 1.55, 7.0), grip.v3(0.0, 1.3, 0.0))   // before the take: moving when we cut in
-/// shot.mark(3.4, grip.v3(0.9, 1.50, 2.2), grip.v3(0.0, 1.4, 0.0))
+/// let shot = bloodgrip.Shot.on(.Shoulder)
+/// shot.mark(-0.8, bloodgrip.v3(0.0, 1.55, 7.0), bloodgrip.v3(0.0, 1.3, 0.0))   // before the take: moving when we cut in
+/// shot.mark(3.4, bloodgrip.v3(0.9, 1.50, 2.2), bloodgrip.v3(0.0, 1.4, 0.0))
 /// shot.hold(6.0)
-/// shot.pull(4.2, 5.0, grip.v3(-1.2, 1.4, -3.0))
+/// shot.pull(4.2, 5.0, bloodgrip.v3(-1.2, 1.4, -3.0))
 /// let take = shot.take(0.0, 6.0)?
 /// ```
-namespace grip
+namespace bloodgrip
 
 /// Why a shot cannot be made. `detail` says what to change.
 pub struct Error { pub detail: str }

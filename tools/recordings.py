@@ -227,7 +227,7 @@ if __name__ == "__main__":
 /// and degrees. Made by tools/recordings.py. Sources and licences: docs/recordings.md.
 /// Walking and running: TUM-VIE by S. Klenk, J. Chui, N. Demmel and D. Cremers, CC BY 4.0, changed. Standing:
 /// Camera Shakify by Ian Hubert and Nathan Vegdahl, CC0.
-namespace grip
+namespace bloodgrip
 '''
     out += written("standing_tape", "Two tracked film shots of an operator holding still. Camera Shakify, CC0.", stand, [])
     out += written("walking_tape", f"{len(walk[1]) - 1} steps along corridors with a camera in both hands. TUM-VIE, CC BY 4.0.", *walk)

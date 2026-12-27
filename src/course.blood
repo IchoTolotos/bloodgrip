@@ -5,7 +5,7 @@
 /// Where the camera goes and when are worked out apart. The curve through the marks knows only their
 /// distances, and the clock along it only ever runs forwards. So a mark that comes early or late
 /// changes the speed, and never sends the camera past it and back.
-namespace grip
+namespace bloodgrip
 
 /// Share of a move done `x` seconds into one of `length`, building for `rise` and landing for `fall`.
 /// Speed and acceleration are both zero at the two ends.

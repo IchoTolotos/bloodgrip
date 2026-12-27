@@ -1,5 +1,5 @@
 /// What came out of a check, in words an agent can act on and in JSON a script can read.
-namespace grip
+namespace bloodgrip
 
 pub struct Report {
     /// What was checked, such as "dolly".
@@ -11,7 +11,7 @@ pub struct Report {
     pub peak_turn: f64
     /// In time order.
     pub findings: Vec<Finding>
-    /// Made by Grip on a support, rather than handed in.
+    /// Made by BloodGrip on a support, rather than handed in.
     priv held: bool
 }
 
@@ -31,7 +31,7 @@ pub fn Take.check(t: Take, fps: f64) -> Report {
     let rate = if std.f64.is_finite(fps) && fps >= 1.0 && fps <= 1000.0 { fps } else { 24.0 }
     let plan = trace_of(t.from_s, t.to_s, rate) { s => t.planned(s) }
     let found = strained(t, t.from_s, t.to_s, rate, false)
-    // Grip never breaks a path, so what looks like a break here is a very hard push. Time does mend it.
+    // BloodGrip never breaks a path, so what looks like a break here is a very hard push. Time does mend it.
     for f in mut found {
         if f.fix.len() > 0 {
             f.fix = ""
@@ -135,7 +135,7 @@ priv fn moving(t: Trace, at_s: f64) -> Stretch {
     Stretch { from_s: when(t, a.to_f64()), to_s: when(t, (b + 1).to_f64()) }
 }
 
-/// Checks any camera, Grip or not. `view` gives the pose at a time in seconds, in metres.
+/// Checks any camera, BloodGrip or not. `view` gives the pose at a time in seconds, in metres.
 pub fn inspect(name: str, how: Inspection, view: f64 -> Pose) -> Report fails { Error } {
     if !(std.f64.is_finite(how.from_s) && std.f64.is_finite(how.to_s) && how.to_s - how.from_s >= 0.1 && how.to_s - how.from_s <= 900.0) { fail refuse("Inspect between 0.1 s and 15 minutes at a time.") }
     if !(how.fps >= 1.0 && how.fps <= 1000.0) { fail refuse("Give the frame rate the camera will be shown at, 1 to 1000.") }

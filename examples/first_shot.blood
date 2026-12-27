@@ -1,5 +1,5 @@
-/// A first film with Grip: somebody walks through a yard and turns a corner. A shoulder camera trails
-/// them, then a crane watches them go. Copy it into src/examples/studies of a Bloodshot checkout with Grip
+/// A first film with BloodGrip: somebody walks through a yard and turns a corner. A shoulder camera trails
+/// them, then a crane watches them go. Copy it into src/examples/studies of a Bloodshot checkout with BloodGrip
 /// in it, then:
 ///
 ///   ./scripts/bloodshot build first_shot
@@ -10,37 +10,37 @@ priv const CUT_S: f64 = 8.0
 priv const END_S: f64 = 13.0
 
 /// The walker's face: away from us at 1.3 m/s, round a corner of 0.8 m at about 5.4 seconds, then right.
-priv fn face(t: f64) -> grip.Vec3 {
+priv fn face(t: f64) -> bloodgrip.Vec3 {
     let gone = 1.3 * t
     let bend = 0.8 * 0.5 * 3.14159265
-    if gone < 7.0 { grip.v3(0.0, 1.55, -gone) }
+    if gone < 7.0 { bloodgrip.v3(0.0, 1.55, -gone) }
     else if gone < 7.0 + bend {
         let a = (gone - 7.0) / 0.8
-        grip.v3(0.8 - 0.8 * std.f64.cos(a), 1.55, -7.0 - 0.8 * std.f64.sin(a))
+        bloodgrip.v3(0.8 - 0.8 * std.f64.cos(a), 1.55, -7.0 - 0.8 * std.f64.sin(a))
     }
-    else { grip.v3(0.8 + gone - 7.0 - bend, 1.55, -7.8) }
+    else { bloodgrip.v3(0.8 + gone - 7.0 - bend, 1.55, -7.8) }
 }
 
 /// Behind them and a little to their right, all the way round the corner.
-priv fn trailing() -> grip.Take fails { grip.Error } {
-    let shot = grip.Shot.on(.Shoulder)
-    shot.trail(0.0, CUT_S, grip.v3(0.5, 0.05, 2.6)) { t => face(t) }
+priv fn trailing() -> bloodgrip.Take fails { bloodgrip.Error } {
+    let shot = bloodgrip.Shot.on(.Shoulder)
+    shot.trail(0.0, CUT_S, bloodgrip.v3(0.5, 0.05, 2.6)) { t => face(t) }
     shot.take(0.0, CUT_S)?
 }
 
 /// Marks count in film time, so the second shot simply goes on.
-priv fn leaving() -> grip.Take fails { grip.Error } {
-    let shot = grip.Shot.on(.Crane)
+priv fn leaving() -> bloodgrip.Take fails { bloodgrip.Error } {
+    let shot = bloodgrip.Shot.on(.Crane)
     shot.mm = 28.0
-    shot.arm = .Some(grip.v3(-3.0, 1.2, 0.0))
-    shot.mark(CUT_S - 0.5, grip.v3(-0.8, 1.7, -4.4), face(CUT_S))
-    shot.mark(END_S - 1.0, grip.v3(-1.0, 4.4, -3.6), face(END_S - 1.0))
+    shot.arm = .Some(bloodgrip.v3(-3.0, 1.2, 0.0))
+    shot.mark(CUT_S - 0.5, bloodgrip.v3(-0.8, 1.7, -4.4), face(CUT_S))
+    shot.mark(END_S - 1.0, bloodgrip.v3(-1.0, 4.4, -3.6), face(END_S - 1.0))
     shot.take(CUT_S, END_S)?
 }
 
-priv struct Yard { floor: bloodshot.MeshId, posts: bloodshot.MeshId, body: bloodshot.MeshId, sun: bloodshot.MeshId, takes: Vec<grip.Take> }
+priv struct Yard { floor: bloodshot.MeshId, posts: bloodshot.MeshId, body: bloodshot.MeshId, sun: bloodshot.MeshId, takes: Vec<bloodgrip.Take> }
 
-priv fn point(p: grip.Vec3) -> bloodshot.V3 { p.to_scene() }
+priv fn point(p: bloodgrip.Vec3) -> bloodshot.V3 { p.to_scene() }
 
 impl bloodshot.Painter for Yard {
     fn draw(y: Yard, sample: bloodshot.Sample, mut stage: bloodshot.Stage, mut v: ui.View<bloodshot.PreviewMsg>) {
@@ -63,8 +63,8 @@ impl bloodshot.Painter for Yard {
     }
 }
 
-priv fn film() -> bloodshot.Scene<Yard> needs { std.sys.Stdio } fails { bloodshot.Error, grip.Error } {
-    let takes: Vec<grip.Take> = [trailing()?, leaving()?]
+priv fn film() -> bloodshot.Scene<Yard> needs { std.sys.Stdio } fails { bloodshot.Error, bloodgrip.Error } {
+    let takes: Vec<bloodgrip.Take> = [trailing()?, leaving()?]
     for take in takes {
         let report = take.check(60.0)
         report.insert(take.keeps(take.from_s, take.to_s, 16.0 / 9.0, 0.9) { t => face(t) })
@@ -104,7 +104,7 @@ pub fn main() -> u8 {
             bloodshot.run_scene_cli(film()?, opts)
         } catch {
             bloodshot.Error { detail, .. } => { std.sys.Stdio.eprintln("first_shot: $detail"); 1u8 }
-            grip.Error { detail } => { std.sys.Stdio.eprintln("first_shot: $detail"); 1u8 }
+            bloodgrip.Error { detail } => { std.sys.Stdio.eprintln("first_shot: $detail"); 1u8 }
         }
     }
 }

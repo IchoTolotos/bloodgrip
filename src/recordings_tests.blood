@@ -1,5 +1,5 @@
 /// The hand against the real cameras it was recorded from.
-namespace grip
+namespace bloodgrip
 
 /// Straight ahead at one pace. Tilt in degrees and height in metres off the plan, 100 a second.
 priv fn gone(pace: f64, manner: Manner, seed: u64) -> (Vec<f64>, Vec<f64>) fails { Error } {

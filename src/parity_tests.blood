@@ -1,5 +1,5 @@
 /// The ported parts against the Blender camera kit they came from. Data: parity_data_tests.blood.
-namespace grip
+namespace bloodgrip
 
 priv fn six_at(a: f64, b: f64, c: f64, p: f64, t: f64, r: f64) -> Six { Six { v: [a, b, c, p, t, r] } }
 priv fn wave(k: f64, t: f64) -> f64 { std.f64.sin(k * t) }

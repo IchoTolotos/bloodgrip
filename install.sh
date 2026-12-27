@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# install.sh BLOODSHOT_CHECKOUT: puts Grip and its rehearsal film in src/examples/studies/grip.
+# install.sh BLOODSHOT_CHECKOUT: puts BloodGrip and its rehearsal film in src/examples/studies/bloodgrip.
 # Run it again to update. It replaces only files it wrote itself, and stops before touching anything if you
 # have edited one of them.
 set -euo pipefail
@@ -7,7 +7,7 @@ here="$(cd "$(dirname "$0")" && pwd)"
 to="${1:?usage: ./install.sh /path/to/bloodshot}"
 [ -f "$to/scripts/bloodshot" ] || { echo "install.sh: $to is not a Bloodshot checkout" >&2; exit 1; }
 to="$(cd "$to" && pwd)"
-dir="$to/src/examples/studies/grip"
+dir="$to/src/examples/studies/bloodgrip"
 list="$dir/.installed"
 sum() { if command -v shasum >/dev/null 2>&1; then shasum -a 256 "$1"; else sha256sum "$1"; fi | cut -d' ' -f1; }
 
@@ -28,11 +28,11 @@ elif [ -d "$dir" ] && [ -n "$(ls -A "$dir")" ]; then
 fi
 
 names=()
-for f in "$here"/src/*.blood "$here"/bloodshot/grip/*.blood; do
+for f in "$here"/src/*.blood "$here"/bloodshot/bloodgrip/*.blood; do
     name="$(basename "$f")"
     case "$name" in *_tests.blood|package.blood) continue ;; esac
     if [ -e "$dir/$name" ] && ! { [ -f "$list" ] && grep -q " $name\$" "$list"; }; then
-        echo "install.sh: $dir/$name is yours, and Grip has a file of that name. Rename yours. Nothing was replaced." >&2
+        echo "install.sh: $dir/$name is yours, and BloodGrip has a file of that name. Rename yours. Nothing was replaced." >&2
         exit 1
     fi
     names+=("$f")
@@ -45,5 +45,5 @@ for f in "${names[@]}"; do
     cp "$f" "$dir/"
     echo "$(sum "$f") $(basename "$f")" >> "$list"
 done
-printf 'Grip is in %s\nTry: cd %q && ./scripts/bloodshot build grip && ./target/grip --set take=shoulder --stills target/grip-look --at f0,f120,f240\n' "$dir" "$to"
-if [ "$updating" = 1 ]; then echo "Bloodshot does not notice the update. Rebuild every film that uses Grip: ./scripts/bloodshot build <film>"; fi
+printf 'BloodGrip is in %s\nTry: cd %q && ./scripts/bloodshot build bloodgrip && ./target/bloodgrip --set take=shoulder --stills target/bloodgrip-look --at f0,f120,f240\n' "$dir" "$to"
+if [ "$updating" = 1 ]; then echo "Bloodshot does not notice the update. Rebuild every film that uses BloodGrip: ./scripts/bloodshot build <film>"; fi

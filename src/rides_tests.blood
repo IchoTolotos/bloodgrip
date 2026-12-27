@@ -1,5 +1,5 @@
 /// Cars, drones and floating cameras against the real ones they were measured on.
-namespace grip
+namespace bloodgrip
 
 /// Straight ahead at `pace` for half a minute: what the camera does off the plan, 50 times a second.
 priv fn off_plan(on: Support, pace: f64, seed: u64) -> Vec<Six> fails { Error } {

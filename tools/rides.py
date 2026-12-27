@@ -133,7 +133,7 @@ if __name__ == "__main__":
 /// LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 /// OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 /// SOFTWARE.
-namespace grip
+namespace bloodgrip
 '''
     out += written("street_tape", "A car on ordinary streets at 13 to 16 m/s, felt on the windscreen. comma2k19, MIT.", street, [])
     out += written("hover_tape", "A camera drone hovering in light wind. Only where it is: its gimbal keeps the lens still. CC BY 4.0.", air, [], 4.0)

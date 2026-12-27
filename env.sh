@@ -2,11 +2,11 @@
 # to the compiler, or have `blood` on PATH.
 if [ -z "${BLOOD_BIN:-}" ] && [ -n "${BLOODSHOT:-}" ]; then
     # The version this checkout is pinned to, or else any it has.
-    _grip_pin="$(cut -c1-9 "$BLOODSHOT/scripts/BLOOD_SHA" 2>/dev/null | head -n 1)"
-    _grip_bin="$(find "$BLOODSHOT/.toolchain" -mindepth 3 -maxdepth 3 -path "*${_grip_pin}/bin/blood" 2>/dev/null | head -n 1)"
-    [ -n "$_grip_bin" ] || _grip_bin="$(find "$BLOODSHOT/.toolchain" -mindepth 3 -maxdepth 3 -path '*/bin/blood' 2>/dev/null | head -n 1)"
-    if [ -n "$_grip_bin" ]; then export BLOOD_BIN="$_grip_bin" BLOOD_STD_STORE="${_grip_bin%/blood}/std-store"; fi
-    unset _grip_bin _grip_pin
+    _bloodgrip_pin="$(cut -c1-9 "$BLOODSHOT/scripts/BLOOD_SHA" 2>/dev/null | head -n 1)"
+    _bloodgrip_bin="$(find "$BLOODSHOT/.toolchain" -mindepth 3 -maxdepth 3 -path "*${_bloodgrip_pin}/bin/blood" 2>/dev/null | head -n 1)"
+    [ -n "$_bloodgrip_bin" ] || _bloodgrip_bin="$(find "$BLOODSHOT/.toolchain" -mindepth 3 -maxdepth 3 -path '*/bin/blood' 2>/dev/null | head -n 1)"
+    if [ -n "$_bloodgrip_bin" ]; then export BLOOD_BIN="$_bloodgrip_bin" BLOOD_STD_STORE="${_bloodgrip_bin%/blood}/std-store"; fi
+    unset _bloodgrip_bin _bloodgrip_pin
 fi
 if [ -z "${BLOOD_BIN:-}" ] && command -v blood >/dev/null 2>&1; then export BLOOD_BIN=blood; fi
 if [ -z "${BLOOD_BIN:-}" ]; then

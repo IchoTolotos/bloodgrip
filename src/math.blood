@@ -1,7 +1,7 @@
 /// Points, angles and repeatable chance. Metres, seconds and degrees throughout.
 /// Y is up and a camera at pan 0 looks along -Z with +X on its right, as in Bloodshot.
 /// Pan right, tilt up and bank right (right edge down) are positive.
-namespace grip
+namespace bloodgrip
 
 pub const PI: f64 = 3.141592653589793
 priv const RAD: f64 = 0.017453292519943295

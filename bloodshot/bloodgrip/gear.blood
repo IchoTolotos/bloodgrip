@@ -3,10 +3,10 @@
 /// the picture unless a film draws it.
 ///
 /// ```blood
-/// let gear = grip.Gear.build(mut geometry)                  // once, with the set
+/// let gear = bloodgrip.Gear.build(mut geometry)                  // once, with the set
 /// gear.draw(mut stage.scene3d, take, t, t + shutter) { p => 0.0 }     // the height of the ground under a point
 /// ```
-namespace grip
+namespace bloodgrip
 
 @derive(Copy)
 pub struct Gear {

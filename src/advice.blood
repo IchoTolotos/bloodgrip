@@ -1,6 +1,6 @@
-/// Advice that has been tried. Before the report says "give it 2.9 s", Grip makes the take again with
+/// Advice that has been tried. Before the report says "give it 2.9 s", BloodGrip makes the take again with
 /// 2.9 s and checks it.
-namespace grip
+namespace bloodgrip
 
 /// A time after the stretch from `a` to `b` has been made `k` times as long and the rest moved along.
 priv fn later(t: f64, a: f64, b: f64, k: f64) -> f64 {

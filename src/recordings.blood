@@ -2,7 +2,7 @@
 /// and degrees. Made by tools/recordings.py. Sources and licences: docs/recordings.md.
 /// Walking and running: TUM-VIE by S. Klenk, J. Chui, N. Demmel and D. Cremers, CC BY 4.0, changed. Standing:
 /// Camera Shakify by Ian Hubert and Nathan Vegdahl, CC0.
-namespace grip
+namespace bloodgrip
 
 /// Two tracked film shots of an operator holding still. Camera Shakify, CC0.
 priv fn standing_tape() -> Tape {

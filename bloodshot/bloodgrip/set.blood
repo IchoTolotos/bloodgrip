@@ -1,6 +1,6 @@
 /// A plain hall to rehearse in: a doorway, two rows of pillars, crates and two stand-ins.
 /// Plenty of straight edges near and far, because those are what show how a camera moves.
-namespace bloodshot.grip_film
+namespace bloodshot.bloodgrip_film
 
 priv fn at(x: f32, y: f32, z: f32) -> bloodshot.V3 { bloodshot.v3(x, y, z) }
 
@@ -16,16 +16,16 @@ pub struct Hall {
 }
 
 /// Solid parts for `take.touches`, in the order pillars, jambs, crates, posts.
-pub fn solids() -> Vec<grip.Solid> {
-    let out: Vec<grip.Solid> = []
+pub fn solids() -> Vec<bloodgrip.Solid> {
+    let out: Vec<bloodgrip.Solid> = []
     for i in 0..6 { for side in [-1.0f64, 1.0] {
-        out.push(grip.Solid { centre: grip.v3(2.6 * side, 2.0, 1.5 - 3.0 * i.to_f64()), half: grip.v3(0.2, 2.0, 0.2) })
+        out.push(bloodgrip.Solid { centre: bloodgrip.v3(2.6 * side, 2.0, 1.5 - 3.0 * i.to_f64()), half: bloodgrip.v3(0.2, 2.0, 0.2) })
     } }
-    for side in [-1.0f64, 1.0] { out.push(grip.Solid { centre: grip.v3(2.9 * side, 2.0, 5.0), half: grip.v3(2.1, 2.0, 0.12) }) }
-    out.push(grip.Solid { centre: grip.v3(1.95, 0.45, 0.2), half: grip.v3(0.4, 0.45, 0.4) })
-    out.push(grip.Solid { centre: grip.v3(-1.75, 0.3, -4.2), half: grip.v3(0.45, 0.3, 0.35) })
+    for side in [-1.0f64, 1.0] { out.push(bloodgrip.Solid { centre: bloodgrip.v3(2.9 * side, 2.0, 5.0), half: bloodgrip.v3(2.1, 2.0, 0.12) }) }
+    out.push(bloodgrip.Solid { centre: bloodgrip.v3(1.95, 0.45, 0.2), half: bloodgrip.v3(0.4, 0.45, 0.4) })
+    out.push(bloodgrip.Solid { centre: bloodgrip.v3(-1.75, 0.3, -4.2), half: bloodgrip.v3(0.45, 0.3, 0.35) })
     for i in 0..5 { for side in [-1.0f64, 1.0] {
-        out.push(grip.Solid { centre: grip.v3(1.9 * side, 2.0, 21.5 - 3.0 * i.to_f64()), half: grip.v3(0.15, 2.0, 0.15) })
+        out.push(bloodgrip.Solid { centre: bloodgrip.v3(1.9 * side, 2.0, 21.5 - 3.0 * i.to_f64()), half: bloodgrip.v3(0.15, 2.0, 0.15) })
     } }
     out
 }

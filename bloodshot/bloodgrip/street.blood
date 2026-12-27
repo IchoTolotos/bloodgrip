@@ -1,5 +1,5 @@
 /// A street to drive and fly down: house fronts, lamp posts, parked cars and one car to follow.
-namespace bloodshot.grip_film
+namespace bloodshot.bloodgrip_film
 
 @derive(Copy)
 pub struct Street {
@@ -22,12 +22,12 @@ priv const POST_X: f64 = 4.1
 priv fn post_z(i: u64) -> f64 { 12.0 - 18.0 * i.to_f64() }
 
 /// Solid parts for `take.touches`: posts, then house fronts.
-pub fn street_solids() -> Vec<grip.Solid> {
-    let out: Vec<grip.Solid> = []
+pub fn street_solids() -> Vec<bloodgrip.Solid> {
+    let out: Vec<bloodgrip.Solid> = []
     for i in 0..12 { for side in [-1.0f64, 1.0] {
-        out.push(grip.Solid { centre: grip.v3(POST_X * side, 3.0, post_z(i)), half: grip.v3(0.08, 3.0, 0.08) })
+        out.push(bloodgrip.Solid { centre: bloodgrip.v3(POST_X * side, 3.0, post_z(i)), half: bloodgrip.v3(0.08, 3.0, 0.08) })
     } }
-    for side in [-1.0f64, 1.0] { out.push(grip.Solid { centre: grip.v3(9.5 * side, 6.0, -90.0), half: grip.v3(3.0, 6.0, 130.0) }) }
+    for side in [-1.0f64, 1.0] { out.push(bloodgrip.Solid { centre: bloodgrip.v3(9.5 * side, 6.0, -90.0), half: bloodgrip.v3(3.0, 6.0, 130.0) }) }
     out
 }
 
@@ -100,7 +100,7 @@ pub fn build_street(mut g: bloodshot.Geometry3D) -> Street fails { bloodshot.Err
 }
 
 /// `ahead` is where the car in front is, if there is one.
-pub fn Street.draw(h: Street, mut s: bloodshot.Scene3D, ahead: Option<grip.Vec3>) {
+pub fn Street.draw(h: Street, mut s: bloodshot.Scene3D, ahead: Option<bloodgrip.Vec3>) {
     let here = bloodshot.Transform3D {}
     s.directional(h.sun, at(-0.55, -0.70, -0.45), 1.2, at(10.0, 8.6, 6.8))
     s.instance(h.road, here, bloodshot.Material3D { albedo: at(0.16, 0.16, 0.17), roughness: 0.85, albedo_map: h.grit })

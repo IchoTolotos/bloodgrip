@@ -1,4 +1,4 @@
-/// Grip: camera moves with weight, for Bloodshot films written by agents.
+/// BloodGrip: camera moves with weight, for Bloodshot films written by agents.
 Workspace {
     toolchain: "0.0.23"
     members: ["src"]

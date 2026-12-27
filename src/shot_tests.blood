@@ -1,5 +1,5 @@
 /// What a shot promises, checked on finished takes.
-namespace grip
+namespace bloodgrip
 
 priv fn near(a: f64, b: f64, by: f64) -> bool { (a - b).abs() <= by }
 priv fn quiet() -> Operator { Operator { shake: 0.0 } }

@@ -1,6 +1,6 @@
 /// Can this support make this move? Speeds, pushes and jolts against the support's limits, in
-/// physical units, whatever the frame rate. Works on a Grip take or on any other camera.
-namespace grip
+/// physical units, whatever the frame rate. Works on a BloodGrip take or on any other camera.
+namespace bloodgrip
 
 @derive(Copy, Eq, Show)
 pub enum Level {
@@ -23,13 +23,13 @@ pub struct Finding {
     pub note: str
     /// How many times longer this stretch would have to be. 1 when time is not the cure.
     pub longer: f64 = 1.0
-    /// What to change, when Grip knows. For a take it has been tried and it works.
+    /// What to change, when BloodGrip knows. For a take it has been tried and it works.
     pub fix: str = ""
     /// Findings with one cause share a number.
     priv group: u64 = 0
 }
 
-/// What to check, for a camera that is not a Grip take.
+/// What to check, for a camera that is not a BloodGrip take.
 pub struct Inspection {
     pub from_s: f64 = 0.0
     pub to_s: f64

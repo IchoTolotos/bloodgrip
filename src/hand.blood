@@ -2,7 +2,7 @@
 /// of real cameras in real hands (recordings.blood), walked at the pace of the shot. A car's shake and a
 /// drone's drift are recordings too (rides.blood). The give is a model: a
 /// mass on a spring, pushed by the move's own acceleration.
-namespace grip
+namespace bloodgrip
 
 priv const TAU: f64 = 6.283185307179586
 

@@ -1,5 +1,5 @@
 /// The camera changing hands in the middle of a take.
-namespace grip
+namespace bloodgrip
 
 /// A walk, a car, a drone, and set down on a tripod.
 priv fn relay() -> Shot {

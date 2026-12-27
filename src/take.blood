@@ -1,5 +1,5 @@
 /// A finished take. The whole move is worked out once, so any moment can be read in any order.
-namespace grip
+namespace bloodgrip
 
 /// Readings per second. Well above anything the hand or a mount does.
 priv const RATE: f64 = 120.0
