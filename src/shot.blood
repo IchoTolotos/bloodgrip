@@ -59,6 +59,14 @@ priv struct Pull { pub from_s: f64, pub to_s: f64, pub point: Option<Vec3> }
 @derive(Copy)
 priv struct Zoom { pub from_s: f64, pub to_s: f64, pub mm: f64 }
 
+/// The camera changes hands: who has it from now on, and how long both have a hand on it.
+pub struct Pass {
+    pub at_s: f64
+    pub support: Support
+    pub operator: Operator = Operator {}
+    pub over_s: f64 = 0.5
+}
+
 /// One camera, one uninterrupted take. Position, aim, roll, focus and lens each keep their own time.
 pub struct Shot {
     pub support: Support
@@ -84,6 +92,7 @@ pub struct Shot {
     priv zooms: Vec<Zoom> = []
     priv follows: Vec<Stretch> = []
     priv holds: Vec<f64> = []
+    priv passes: Vec<Pass> = []
 }
 
 pub fn Shot.on(support: Support) -> Shot { Shot { support } }
@@ -101,6 +110,23 @@ pub fn Shot.hold(mut s: Shot, until_s: f64) {
     if s.eyes.len() > 0 { s.stand(until_s, s.eyes[s.eyes.len() - 1].value) }
     if s.rolls.len() > 0 { s.rolls.push(Key { at_s: until_s, value: s.rolls[s.rolls.len() - 1].value }) }
     s.holds.push(until_s)
+}
+
+/// Hand the camera over to another support in the middle of the take, without a cut. The path and the aim run
+/// on; only what carries them changes, within half a second. Write a mark where it happens, and write passes
+/// in time order. Shake, breath and the rest go along; weight and manner stay behind with the old one.
+pub fn Shot.pass(mut s: Shot, at_s: f64, support: Support) {
+    let o = s.operator
+    s.pass_to(Pass { at_s, support, operator: Operator { shake: o.shake, breath: o.breath, steps: o.steps, response: o.response, tremor: o.tremor, step_m: o.step_m, seed: o.seed } })
+}
+/// The same with an operator of its own, or a slower hand-over.
+pub fn Shot.pass_to(mut s: Shot, move pass: Pass) { s.passes.push(pass) }
+
+/// What carries the camera at a moment. During a hand-over, whoever has more of it.
+priv fn holder(s: Shot, t: f64) -> Support {
+    let out = s.support
+    for p in s.passes { if t >= p.at_s { out = p.support } }
+    out
 }
 
 /// Seconds the camera takes to stop when a follow ends in the middle of a take.
@@ -152,7 +178,7 @@ pub fn Shot.follow(mut s: Shot, from_s: f64, to_s: f64, offset: Vec3, at: f64 ->
 pub fn Shot.trail(mut s: Shot, from_s: f64, to_s: f64, offset: Vec3, at: f64 -> Vec3) { s.go_with(from_s, to_s, offset, true, at) }
 
 priv fn Shot.go_with(mut s: Shot, from_s: f64, to_s: f64, offset: Vec3, turning: bool, at: f64 -> Vec3) {
-    let bolted = s.support is .Vehicle
+    let bolted = holder(s, from_s) is .Vehicle
     let reach: f64 = if bolted { 0.12 } else { 0.7 }
     let step: f64 = if bolted { 0.1 } else { 0.5 }
     // Marks beyond either end only serve to find the way they are walking.
@@ -340,20 +366,20 @@ priv fn validate(s: Shot, from_s: f64, to_s: f64) fails { Error } {
     if !(s.stop >= 0.0 && s.stop <= 128.0) { fail refuse("Use an f-number from 0 (all sharp) to 128.") }
     if !(s.ease >= 0.05 && s.ease <= 0.5) { fail refuse("ease is the share of the move spent building, 0.05 to 0.5.") }
     if !((s.head_late_s ?? 0.0) >= 0.0 && (s.head_late_s ?? 0.0) <= 1.0) { fail refuse("head_late_s runs from 0 to 1 s.") }
-    let o = s.operator
-    for g in [o.shake, o.breath, o.steps, o.response, o.tremor] {
-        if !(g >= 0.0 && g <= 4.0) { fail refuse("Operator layers run from 0 to 4.") }
+    check_operator(s.support, s.operator)?
+    for i in 0..s.passes.len() {
+        let p = s.passes[i]
+        if !std.f64.is_finite(p.at_s) || !(p.over_s >= 0.1 && p.over_s <= 5.0) { fail refuse("Pass ${i + 1} needs a finite time and 0.1 to 5 s to change hands.") }
+        if p.at_s - 0.5 * p.over_s < from_s || p.at_s + 0.5 * p.over_s > to_s { fail refuse("Pass ${i + 1} at ${sec(p.at_s)} is not inside the take, ${sec(from_s)} to ${sec(to_s)}. Start the shot on that support, or move the pass.") }
+        if i > 0 && p.at_s - 0.5 * p.over_s < s.passes[i - 1].at_s + 0.5 * s.passes[i - 1].over_s { fail refuse("Pass ${i + 1} at ${sec(p.at_s)} begins before the one at ${sec(s.passes[i - 1].at_s)} is over.") }
+        check_operator(p.support, p.operator)?
     }
-    if o.manner is .Rough && !(s.support is .Shoulder | .Hip) { fail refuse("Only a .Shoulder or .Hip can be .Rough. Leave manner alone or change the support.") }
-    if !(o.step_m >= 0.35 && o.step_m <= 1.2) { fail refuse("step_m is one stride, 0.35 to 1.2 m.") }
-    if o.kg is .Some(kg) {
-        let least = usual_kg(s.support) / reach_of(s.support)
-        let most = usual_kg(s.support) * reach_of(s.support)
-        if !(kg >= least - 0.01 && kg <= most + 0.01) { fail refuse("${fixed(kg, 1)} kg on a ${s.support.name()}: use ${fixed(least, 1)} to ${fixed(most, 0)} kg, or another support.") }
-    }
+    if s.passes.len() > 0 && s.arm.is_some() { fail refuse("An arm swings the whole shot about one pivot, so it cannot change hands. Take the arm away and give the crane three or more marks along its arc.") }
     let still = s.support is .Lock | .Head
-    if still && moves(s.eyes) { fail refuse("A ${s.support.name()} never leaves its mark, but the positions differ. Use .Dolly, .Shoulder or another support that travels.") }
-    if s.support is .Lock && (moves(s.looks) || s.whips.len() > 0 || moves(s.rolls)) { fail refuse("A lock never turns, but the aim changes. Use .Head.") }
+    if s.passes.len() == 0 {
+        if still && moves(s.eyes) { fail refuse("A ${s.support.name()} never leaves its mark, but the positions differ. Use .Dolly, .Shoulder or another support that travels.") }
+        if s.support is .Lock && (moves(s.looks) || s.whips.len() > 0 || moves(s.rolls)) { fail refuse("A lock never turns, but the aim changes. Use .Head.") }
+    }
     if s.arm is .Some(pivot) {
         if still { fail refuse("A ${s.support.name()} cannot move round a pivot. Take the arm away or use a support that travels.") }
         if !pivot.is_finite() { fail refuse("The arm needs a finite pivot.") }
@@ -365,5 +391,18 @@ priv fn validate(s: Shot, from_s: f64, to_s: f64) fails { Error } {
                 fail refuse("A jib's arm keeps its length, but the mark at ${sec(k.at_s)} needs ${fixed(reach, 2)} m instead of ${fixed(first, 2)} m. Move the mark or use .Crane.")
             }
         }
+    }
+}
+
+priv fn check_operator(support: Support, o: Operator) fails { Error } {
+    for g in [o.shake, o.breath, o.steps, o.response, o.tremor] {
+        if !(g >= 0.0 && g <= 4.0) { fail refuse("Operator layers run from 0 to 4.") }
+    }
+    if o.manner is .Rough && !(support is .Shoulder | .Hip) { fail refuse("Only a .Shoulder or .Hip can be .Rough. Leave manner alone or change the support.") }
+    if !(o.step_m >= 0.35 && o.step_m <= 1.2) { fail refuse("step_m is one stride, 0.35 to 1.2 m.") }
+    if o.kg is .Some(kg) {
+        let least = usual_kg(support) / reach_of(support)
+        let most = usual_kg(support) * reach_of(support)
+        if !(kg >= least - 0.01 && kg <= most + 0.01) { fail refuse("${fixed(kg, 1)} kg on a ${support.name()}: use ${fixed(least, 1)} to ${fixed(most, 0)} kg, or another support.") }
     }
 }

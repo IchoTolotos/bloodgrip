@@ -26,6 +26,7 @@ pub struct Stretch { pub from_s: f64, pub to_s: f64 }
 pub struct Take {
     pub from_s: f64
     pub to_s: f64
+    /// Who has it at the start.
     pub support: Support
     pub gate_mm: f64
     pub stop: f64
@@ -167,11 +168,69 @@ pub fn Shot.take(written: Shot, from_s: f64, to_s: f64) -> Take fails { Error } 
     let eyes = places_of(s, clock)
     let plan = poses_of(s, clock, eyes, aim)?
     let focus = focus_of(s, clock, eyes, plan, aim)?
-    let made = performed(plan, start, 1.0 / RATE, s.support, s.operator, [Stretch { from_s: w.from_s, to_s: whip_end(w) } for w in s.whips if !w.slow])
+    stands_still(s, clock, plan)?
+    let made = relayed(s, clock, plan)
     Take {
         from_s, to_s, support: s.support, gate_mm: s.gate_mm, stop: s.stop
         whips: [Stretch { from_s: w.from_s, to_s: w.to_s } for w in s.whips if !w.slow]
         shot: s.clone(), start_s: start, plan: move plan, made: move made, focus: move focus, lens: lens_of(s, clock)
+    }
+}
+
+/// One stretch of the take with one thing carrying it.
+priv struct Leg { pub support: Support, pub operator: Operator, pub from_s: f64, pub to_s: f64, pub in_s: f64 = 0.0, pub out_s: f64 = 0.0 }
+
+priv fn legs_of(s: Shot, from_s: f64, to_s: f64) -> Vec<Leg> {
+    let out: Vec<Leg> = [Leg { support: s.support, operator: s.operator.clone(), from_s, to_s }]
+    for p in s.passes {
+        let n = out.len()
+        out[n - 1].to_s = p.at_s
+        out[n - 1].out_s = p.over_s
+        out.push(Leg { support: p.support, operator: p.operator.clone(), from_s: p.at_s, to_s, in_s: p.over_s })
+    }
+    out
+}
+pub fn Take.held_by(t: Take, seconds: f64) -> Support { holder(t.shot, seconds) }
+
+/// Seconds of the move before it takes over that a body has felt already, so it does not start from nothing.
+priv const LEAD_S: f64 = 2.0
+
+/// The move with everybody who carries it on it, one after the other. Each one's share comes and goes
+/// smoothly while the camera changes hands.
+priv fn relayed(s: Shot, c: Clock, plan: [Six]) -> Vec<Six> {
+    let whips: Vec<Stretch> = [Stretch { from_s: w.from_s, to_s: whip_end(w) } for w in s.whips if !w.slow]
+    if s.passes.len() == 0 { return performed(plan, c.start_s, 1.0 / RATE, s.support, s.operator, whips) }
+    let out: Vec<Six> = [q for q in plan]
+    let last = c.count - 1
+    for l in legs_of(s, c.start_s, c.time(last)) {
+        let a = std.num.min<u64>(last, std.f64.max(0.0, (l.from_s - c.start_s - 0.5 * l.in_s - LEAD_S) * RATE).to_u64())
+        let b = std.num.min<u64>(last, std.f64.max(0.0, (l.to_s - c.start_s + 0.5 * l.out_s + 1.0) * RATE).to_u64())
+        let part = performed(plan[a..b + 1], c.time(a), 1.0 / RATE, l.support, l.operator, whips)
+        for i in a..=b {
+            let t = c.time(i)
+            let come = if l.in_s > 0.0 { push(t - l.from_s + 0.5 * l.in_s, l.in_s, 0.5 * l.in_s, 0.5 * l.in_s) } else { 1.0 }
+            let gone = if l.out_s > 0.0 { push(t - l.to_s + 0.5 * l.out_s, l.out_s, 0.5 * l.out_s, 0.5 * l.out_s) } else { 0.0 }
+            let share = come - gone
+            if share <= 0.0 { continue }
+            for k in 0..6 { out[i].v[k] += share * (part[i - a].v[k] - plan[i].v[k]) }
+        }
+    }
+    out
+}
+
+/// A tripod in a relay has to be standing before it is handed the camera, and until it gives it away.
+priv fn stands_still(s: Shot, c: Clock, plan: [Six]) fails { Error } {
+    if s.passes.len() == 0 { return }
+    for l in legs_of(s, c.from_s, c.to_s) {
+        if !(l.support is .Lock | .Head) { continue }
+        let a = ((l.from_s + 0.5 * l.in_s - c.start_s) * RATE).to_u64()
+        let b = std.num.min<u64>(c.count - 1, ((l.to_s - 0.5 * l.out_s - c.start_s) * RATE).to_u64())
+        for i in a..=b {
+            let d = eye_of(plan[i]).sub(eye_of(plan[a])).length()
+            let turned = (plan[i].v[3] - plan[a].v[3]).abs() + (plan[i].v[4] - plan[a].v[4]).abs() + (plan[i].v[5] - plan[a].v[5]).abs()
+            if d > 0.001 { fail refuse("The ${l.support.name()} has the camera at ${sec(c.time(i))}, but it still moves. Pass it over after the last mark, or hold there.") }
+            if l.support is .Lock && turned > 0.01 { fail refuse("The lock has the camera at ${sec(c.time(i))}, but the aim still turns. Use .Head, or pass it over later.") }
+        }
     }
 }
 

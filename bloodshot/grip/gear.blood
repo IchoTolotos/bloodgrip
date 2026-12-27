@@ -1,0 +1,297 @@
+/// What carries the camera, for the shot from behind the scenes: the operator, the Steadicam, the car, the
+/// crane, the drone, the dolly and the tripod, all standing where the take says they are. Nothing of it is in
+/// the picture unless a film draws it.
+///
+/// ```blood
+/// let gear = grip.Gear.build(mut geometry)                  // once, with the set
+/// gear.draw(mut stage.scene3d, take, t, t + shutter) { p => 0.0 }     // the height of the ground under a point
+/// ```
+namespace grip
+
+@derive(Copy)
+pub struct Gear {
+    priv camera: bloodshot.MeshId
+    priv tally: bloodshot.MeshId
+    priv person: bloodshot.MeshId
+    priv rod: bloodshot.MeshId
+    priv box: bloodshot.MeshId
+    priv sled: bloodshot.MeshId
+    priv car: bloodshot.MeshId
+    priv tyres: bloodshot.MeshId
+    priv craft: bloodshot.MeshId
+    priv rotor: bloodshot.MeshId
+    priv cart: bloodshot.MeshId
+}
+
+@derive(Copy, Eq)
+priv enum Paint { Black, Steel, Cloth, Body, Rubber, Red, Blade }
+
+/// One part, where it stands at a moment.
+@derive(Copy)
+priv struct Part { pub mesh: bloodshot.MeshId, pub paint: Paint, pub pose: bloodshot.Transform3D }
+
+priv fn b3(x: f64, y: f64, z: f64) -> bloodshot.V3 { bloodshot.v3(x.to_f32(), y.to_f32(), z.to_f32()) }
+
+pub fn Gear.build(mut g: bloodshot.Geometry3D) -> Gear {
+    // The lens is at the origin and looks along -Z.
+    let camera = bloodshot.Mesh3D {}
+    camera.push_beveled_aabb(b3(-0.075, -0.085, 0.10), b3(0.075, 0.085, 0.36), 0.012, 3)
+    camera.push_beveled_aabb(b3(-0.05, -0.07, 0.36), b3(0.05, 0.07, 0.45), 0.010, 3)
+    camera.push_tube(b3(0.0, 0.0, 0.10), b3(0.0, 0.0, -0.04), bloodshot.TubeOptions { r0: 0.045, r1: 0.055, segments: 32 })
+    // Matte box: four flaps round the lens.
+    for side in [-1.0f64, 1.0] {
+        camera.push_box(b3(std.f64.min(0.085 * side, 0.095 * side), -0.07, -0.12), b3(std.f64.max(0.085 * side, 0.095 * side), 0.07, -0.02), 1.0)
+        camera.push_box(b3(-0.095, std.f64.min(0.065 * side, 0.075 * side), -0.12), b3(0.095, std.f64.max(0.065 * side, 0.075 * side), -0.02), 1.0)
+    }
+    camera.push_beveled_aabb(b3(-0.012, 0.13, 0.12), b3(0.012, 0.155, 0.32), 0.006, 3)
+    for z in [0.13f64, 0.31] { camera.push_box(b3(-0.010, 0.08, z - 0.01), b3(0.010, 0.14, z + 0.01), 1.0) }
+    camera.push_beveled_aabb(b3(-0.23, 0.02, 0.16), b3(-0.09, 0.11, 0.18), 0.006, 3)
+
+    let person = bloodshot.Mesh3D.lathe([bloodshot.profile3d(0.0, 0.0), bloodshot.profile3d(0.17, 0.0), bloodshot.profile3d(0.185, 0.02), bloodshot.profile3d(0.17, 0.7), bloodshot.profile3d(0.15, 1.2), bloodshot.profile3d(0.11, 1.38), bloodshot.profile3d(0.05, 1.46), bloodshot.profile3d(0.0, 1.47)], 40)
+    person.push_mesh(bloodshot.Mesh3D.sphere(0.13, 28), bloodshot.Transform3D.at(b3(0.0, 1.57, 0.0)))
+    person.push_strut(b3(0.0, 1.57, -0.12), b3(0.0, 1.57, -0.20), 0.016, 0.016)
+
+    let rod = bloodshot.Mesh3D {}
+    rod.push_tube(b3(0.0, 0.0, 0.0), b3(0.0, 1.0, 0.0), bloodshot.TubeOptions { r0: 1.0, r1: 1.0, segments: 20 })
+    let box = bloodshot.Mesh3D {}
+    box.push_box(b3(-0.5, -0.5, -0.5), b3(0.5, 0.5, 0.5), 1.0)
+
+    // Battery and screen at the foot of a Steadicam's post.
+    let sled = bloodshot.Mesh3D {}
+    sled.push_beveled_aabb(b3(-0.05, -0.06, -0.24), b3(0.05, 0.05, 0.22), 0.012, 3)
+    sled.push_beveled_aabb(b3(-0.10, 0.02, -0.30), b3(0.10, 0.15, -0.27), 0.008, 3)
+
+    let car = bloodshot.Mesh3D {}
+    let tyres = bloodshot.Mesh3D {}
+    car.push_beveled_aabb(b3(-0.90, 0.30, -2.15), b3(0.90, 0.84, 2.15), 0.11, 4)
+    car.push_beveled_aabb(b3(-0.70, 1.34, -0.45), b3(0.70, 1.42, 1.35), 0.03, 3)
+    tyres.push_beveled_aabb(b3(-0.74, 0.82, -0.85), b3(0.74, 1.35, 1.62), 0.12, 4)
+    for x in [-0.80f64, 0.80] { for z in [-1.38f64, 1.38] {
+        tyres.push_beveled_aabb(b3(x - 0.12, 0.0, z - 0.32), b3(x + 0.12, 0.64, z + 0.32), 0.10, 4)
+    } }
+
+    let craft = bloodshot.Mesh3D {}
+    craft.push_beveled_aabb(b3(-0.05, -0.03, -0.12), b3(0.05, 0.03, 0.12), 0.010, 3)
+    craft.push_beveled_aabb(b3(-0.03, 0.03, -0.07), b3(0.03, 0.07, 0.09), 0.008, 3)
+    for x in [-1.0f64, 1.0] { for z in [-1.0f64, 1.0] {
+        craft.push_strut(b3(0.0, 0.0, 0.0), b3(0.17 * x, 0.0, 0.17 * z), 0.012, 0.006)
+        craft.push_tube(b3(0.17 * x, -0.012, 0.17 * z), b3(0.17 * x, 0.030, 0.17 * z), bloodshot.TubeOptions { r0: 0.022, r1: 0.022, segments: 16 })
+    } }
+
+    let cart = bloodshot.Mesh3D {}
+    cart.push_beveled_aabb(b3(-0.40, 0.17, -0.65), b3(0.40, 0.25, 0.65), 0.02, 3)
+    for x in [-0.33f64, 0.33] { for z in [-0.50f64, 0.50] {
+        cart.push_tube(b3(x - 0.03, 0.10, z), b3(x + 0.03, 0.10, z), bloodshot.TubeOptions { r0: 0.09, r1: 0.09, segments: 20 })
+    } }
+    Gear {
+        camera: g.add(move camera), tally: g.add(bloodshot.Mesh3D.sphere(0.016, 16)), person: g.add(move person), rod: g.add(move rod), box: g.add(move box), sled: g.add(move sled)
+        car: g.add(move car), tyres: g.add(move tyres), craft: g.add(move craft), rotor: g.add(bloodshot.Mesh3D.cylinder(0.085, 0.004, 32, true)), cart: g.add(move cart)
+    }
+}
+
+/// How the camera itself is turned.
+priv fn held(v: Pose) -> bloodshot.Transform3D {
+    let level = bloodshot.Transform3D.look_at(v.eye.to_scene(), v.eye.add(v.forward()).to_scene(), b3(0.0, 1.0, 0.0))
+    level.rotated_about(level.z, (-v.roll_deg * PI / 180.0).to_f32())
+}
+
+/// Upright at a point, facing along a pan.
+priv fn upright(p: Vec3, pan_deg: f64) -> bloodshot.Transform3D {
+    bloodshot.Transform3D.look_at(p.to_scene(), p.add(heading(pan_deg, 0.0)).to_scene(), b3(0.0, 1.0, 0.0))
+}
+
+/// Somebody on foot, leaning into their pace and going up and down with their steps.
+priv fn on_foot(p: Vec3, pan_deg: f64, step: Step) -> bloodshot.Transform3D {
+    let m = upright(p.add(v3(0.0, std.f64.max(step.bob, 0.0), 0.0)), pan_deg)
+    m.rotated_about(m.x, (-std.f64.min(1.9 * step.speed, 10.0) * PI / 180.0).to_f32())
+}
+
+/// How fast they go, and how far the step lifts them.
+@derive(Copy)
+priv struct Step { pub speed: f64 = 0.0, pub bob: f64 = 0.0 }
+priv fn Take.step(t: Take, l: Leg, s: f64) -> Step {
+    if s <= l.from_s + 0.05 || s >= l.to_s - 0.05 { return Step {} }
+    let d = t.planned(s + 0.1).eye.sub(t.planned(s - 0.1).eye)
+    Step { speed: 5.0 * std.f64.hypot(d.x, d.z), bob: 0.03 + t.at(s).eye.y - t.planned(s).eye.y }
+}
+
+priv struct Parts { pub list: Vec<Part> = [] }
+priv fn Parts.put(mut a: Parts, mesh: bloodshot.MeshId, paint: Paint, pose: bloodshot.Transform3D) { a.list.push(Part { mesh, paint, pose }) }
+/// A round rod from one point to another.
+priv fn Parts.rod(mut a: Parts, g: Gear, paint: Paint, from: Vec3, to: Vec3, radius: f64) {
+    let d = to.sub(from)
+    a.put(g.rod, paint, bloodshot.Transform3D.align_y(from.to_scene(), d.to_scene()).scaled(radius.to_f32(), d.length().to_f32(), radius.to_f32()))
+}
+
+/// Everything one support needs, with the camera on it or waiting for it. `foot` is the ground under it, and
+/// `way` the pan along which the whole stretch travels.
+priv fn Gear.parts(g: Gear, t: Take, leg: Leg, v: Pose, step: Step, ground: f64, way: f64) -> Vec<Part> {
+    let a = Parts {}
+    let foot = v3(v.eye.x, ground, v.eye.z)
+    let fore = heading(v.pan_deg, 0.0)
+    let right = heading(v.pan_deg + 90.0, 0.0)
+    let up = v3(0.0, 1.0, 0.0)
+    match leg.support {
+        .Shoulder | .Hip | .Gimbal => {
+            let back = if leg.support is .Gimbal { 0.55 } else { 0.20 }
+            a.put(g.person, .Cloth, on_foot(foot.sub(fore.scale(back + 0.03 * step.speed)).sub(right.scale(0.24)), v.pan_deg, step))
+        }
+        .Stabilizer => {
+            let base = foot.sub(fore.scale(0.80)).sub(right.scale(0.30))
+            a.put(g.person, .Cloth, on_foot(base, v.pan_deg, Step { bob: 0.0, ..step }))
+            let head = v.eye.sub(fore.scale(0.22)).sub(up.scale(0.09))
+            let tail = head.sub(up.scale(0.80))
+            a.rod(g, .Steel, tail, head, 0.018)
+            a.put(g.sled, .Black, upright(tail, v.pan_deg))
+            // The sprung arm, in two halves with an elbow.
+            let hip = base.add(up.scale(1.02)).add(right.scale(0.15)).add(fore.scale(0.10))
+            let elbow = hip.add(right.scale(0.34)).add(fore.scale(0.16))
+            a.rod(g, .Black, hip, elbow, 0.028)
+            a.rod(g, .Black, elbow, head.sub(up.scale(0.30)), 0.024)
+        }
+        .Vehicle => {
+            // The camera sits over the front bumper.
+            let ahead = heading(way, 0.0)
+            let place = foot.sub(ahead.scale(1.85))
+            a.put(g.car, .Body, upright(place, way))
+            a.put(g.tyres, .Rubber, upright(place, way))
+            let plate = v.eye.sub(fore.scale(0.22)).sub(up.scale(0.10))
+            for side in [-1.0f64, 1.0] {
+                a.rod(g, .Steel, place.add(heading(way + 90.0, 0.0).scale(0.55 * side)).add(ahead.scale(1.55)).add(up.scale(0.82)), plate, 0.018)
+                a.rod(g, .Steel, place.add(heading(way + 90.0, 0.0).scale(0.35 * side)).add(ahead.scale(0.95)).add(up.scale(0.82)), plate, 0.018)
+            }
+        }
+        .Crane | .Jib => {
+            // The post stands behind and beside where the stretch begins.
+            let start = t.planned(leg.from_s).eye
+            let post = v3(start.x, ground, start.z).sub(heading(way, 0.0).scale(3.0)).add(heading(way - 90.0, 0.0).scale(2.6))
+            let pivot = post.add(up.scale(2.6))
+            a.put(g.cart, .Black, upright(post, way).scaled(2.2, 1.6, 1.8))
+            a.rod(g, .Black, post.add(up.scale(0.3)), pivot, 0.10)
+            let tip = v.eye.sub(fore.scale(0.25)).add(up.scale(0.42))
+            let along = tip.sub(pivot)
+            let one = along.scale(1.0 / std.f64.max(along.length(), 0.01))
+            a.rod(g, .Steel, pivot.sub(one.scale(2.4)), pivot.add(one.scale(0.55 * along.length())), 0.090)
+            a.rod(g, .Steel, pivot, tip, 0.060)
+            a.put(g.box, .Black, upright(pivot.sub(one.scale(2.4)), way).scaled(0.55, 0.60, 0.55))
+            a.rod(g, .Black, tip, v.eye.sub(fore.scale(0.25)).add(up.scale(0.10)), 0.030)
+            a.put(g.person, .Cloth, upright(post.sub(heading(way, 0.0).scale(1.6)).add(heading(way + 90.0, 0.0).scale(0.7)), way))
+        }
+        .Drone | .Fpv => {
+            let fixed = leg.support is .Fpv
+            let frame = if fixed { held(v) } else { upright(v.eye.add(up.scale(0.14)), v.pan_deg) }
+            let size: f32 = if fixed { 1.0 } else { 1.9 }
+            let body = if fixed { bloodshot.Transform3D { origin: frame.point(b3(0.0, 0.03, 0.13)), ..frame } } else { frame }
+            a.put(g.craft, .Black, body.scaled(size, size, size))
+            for x in [-0.17f64, 0.17] { for z in [-0.17f64, 0.17] {
+                a.put(g.rotor, .Blade, bloodshot.Transform3D { origin: body.point(b3(x, 0.032, z).mul(size)), ..body }.scaled(size, size, size))
+            } }
+        }
+        .Dolly | .Pedestal | .Slider => {
+            a.put(g.cart, .Black, upright(foot.sub(fore.scale(0.30)), way))
+            a.rod(g, .Steel, foot.sub(fore.scale(0.25)).add(up.scale(0.25)), v.eye.sub(fore.scale(0.25)).sub(up.scale(0.09)), 0.055)
+            a.put(g.person, .Cloth, upright(foot.sub(fore.scale(0.80)).sub(right.scale(0.10)).add(up.scale(0.02)), v.pan_deg))
+            // Track under the whole stretch.
+            let from = t.planned(leg.from_s).eye
+            let to = t.planned(leg.to_s).eye
+            let ahead = heading(way, 0.0)
+            let left = heading(way + 90.0, 0.0)
+            let first = v3(from.x, ground, from.z).sub(ahead.scale(1.2))
+            let last = v3(to.x, ground, to.z).add(ahead.scale(0.8))
+            for side in [-0.33f64, 0.33] { a.rod(g, .Steel, first.add(left.scale(side)).add(up.scale(0.03)), last.add(left.scale(side)).add(up.scale(0.03)), 0.018) }
+            let n = std.f64.ceil(last.sub(first).length() / 0.8).to_u64()
+            for i in 0..=n {
+                let p = first.add(last.sub(first).scale(i.to_f64() / n.to_f64())).add(up.scale(0.012))
+                a.put(g.box, .Black, upright(p, way).scaled(0.80, 0.02, 0.07))
+            }
+        }
+        .Lock | .Head => {
+            let top = v.eye.sub(fore.scale(0.22)).sub(up.scale(0.10))
+            let hub = top.sub(up.scale(0.16))
+            a.rod(g, .Black, hub, top, 0.045)
+            for i in 0..3 {
+                let out = heading(v.pan_deg + 60.0 + 120.0 * i.to_f64(), 0.0).scale(0.55)
+                a.rod(g, .Black, hub, v3(hub.x, ground, hub.z).add(out), 0.020)
+            }
+        }
+        .Virtual => {}
+    }
+    a.list
+}
+
+priv fn Paint.material(p: Paint) -> bloodshot.Material3D {
+    match p {
+        .Black => bloodshot.Material3D { albedo: b3(0.025, 0.025, 0.028), roughness: 0.38 }
+        .Steel => bloodshot.Material3D { albedo: b3(0.55, 0.56, 0.58), roughness: 0.28, metallic: 1.0 }
+        .Cloth => bloodshot.Material3D { albedo: b3(0.055, 0.06, 0.07), roughness: 0.75 }
+        .Body => bloodshot.Material3D { albedo: b3(0.30, 0.31, 0.33), roughness: 0.22, clearcoat: 0.8 }
+        .Rubber => bloodshot.Material3D { albedo: b3(0.02, 0.02, 0.022), roughness: 0.35 }
+        .Red => bloodshot.Material3D { albedo: b3(0.8, 0.02, 0.01), emission: b3(14.0, 0.35, 0.18) }
+        .Blade => bloodshot.Material3D { albedo: b3(0.10, 0.10, 0.11), roughness: 0.4 }
+    }
+}
+
+/// The camera's place on this stretch. Before and after it, whoever carries it comes running up or rolls to a
+/// stop; a crane, a dolly and a tripod stand where they are.
+priv fn Take.on_its_way(t: Take, l: Leg, s: f64) -> Pose {
+    let x = std.f64.clamp(s, l.from_s, l.to_s)
+    let v = t.at(x)
+    if x == s || l.support is .Crane | .Jib | .Dolly | .Slider | .Pedestal | .Lock | .Head { return v }
+    let speed = t.planned(x + 0.02).eye.sub(t.planned(x - 0.02).eye).scale(25.0)
+    let gone = 0.5 * (1.0 - std.f64.exp(-(s - x).abs() / 0.5))
+    let d = speed.scale(if s > x { gone } else { -gone })
+    Pose { eye: v.eye.add(v3(d.x, 0.0, d.z)), ..v }
+}
+
+/// Everything that carries the camera during the take, from `open_s` to `close_s` of one exposure. Whoever has
+/// the camera has it; the others stand where they gave it away, or wait where they will get it.
+/// `ground` gives the height of the floor under a point.
+pub fn Gear.draw(g: Gear, mut s: bloodshot.Scene3D, t: Take, open_s: f64, close_s: f64, ground: Vec3 -> f64) {
+    let legs = legs_of(t.shot, t.from_s, t.to_s)
+    let has: u64 = 0
+    for i in 0..legs.len() {
+        let l = legs[i]
+        if open_s >= l.from_s { has = i }
+        let from = t.planned(l.from_s).eye
+        let to = t.planned(l.to_s).eye
+        let d = to.sub(from)
+        let way = if std.f64.hypot(d.x, d.z) > 0.3 { pan_of(d) } else { t.planned(l.from_s).pan_deg }
+        let a = t.on_its_way(l, open_s)
+        let b = t.on_its_way(l, close_s)
+        let open = g.parts(t, l, a, t.step(l, open_s), ground(a.eye), way)
+        let close = g.parts(t, l, b, t.step(l, close_s), ground(b.eye), way)
+        for k in 0..open.len() { s.moving_instance(open[k].mesh, open[k].pose, close[k].pose, open[k].paint.material()) }
+    }
+    if legs[has].support is .Virtual { return }
+    let small: f32 = if legs[has].support is .Fpv { 0.42 } else { 1.0 }
+    let a = held(t.at(open_s)).scaled(small, small, small)
+    let b = held(t.at(close_s)).scaled(small, small, small)
+    s.moving_instance(g.camera, a, b, Paint.Black.material())
+    let lamp = b3(0.05, 0.10, 0.11)
+    s.moving_instance(g.tally, bloodshot.Transform3D { origin: a.point(lamp), ..a }, bloodshot.Transform3D { origin: b.point(lamp), ..b }, Paint.Red.material())
+}
+
+test "whoever has the camera stands under it, and the others wait on the ground" {
+    let s = Shot.on(.Shoulder)
+    s.mark(0.0, v3(0.0, 1.5, 0.0), v3(0.0, 1.2, -60.0))
+    s.mark(4.0, v3(0.3, 1.5, -5.4), v3(0.0, 1.2, -60.0))
+    s.mark(10.0, v3(0.0, 1.3, -40.0), v3(0.0, 1.2, -60.0))
+    s.pass(4.2, .Vehicle)
+    let t = s.take(0.0, 10.0)?
+    let g = Gear.build(mut bloodshot.Geometry3D {})
+    let legs = legs_of(t.shot, 0.0, 10.0)
+    for x in [1.0f64, 3.0, 4.2, 7.0, 9.0] {
+        for l in legs {
+            let v = t.on_its_way(l, x)
+            let parts = g.parts(t, l, v, t.step(l, x), 0.0, 0.0)
+            assert parts.len() > 0
+            // A body or a car on the ground, no further from its camera than a car is long.
+            let foot = parts[0].pose.origin
+            assert foot.y > -0.001 && foot.y < 0.08
+            assert std.f64.hypot(foot.x.to_f64() - v.eye.x, foot.z.to_f64() - v.eye.z) < 2.0
+            if x >= l.from_s && x <= l.to_s { assert v.eye.sub(t.at(x).eye).length() < 1.0e-9 }
+        }
+    }
+    // Nobody stops dead: a second after giving it away the runner is still a little further on.
+    assert t.on_its_way(legs[0], 5.2).eye.sub(t.at(4.2).eye).length() > 0.3
+}

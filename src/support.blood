@@ -65,6 +65,14 @@ pub fn Limits.eased(l: Limits, k: f64) -> Limits {
     Limits { travel: l.travel.eased(k), turn: l.turn.eased(k), corner: l.corner * k, whip: l.whip.eased(k) }
 }
 
+priv fn Budget.widest(a: Budget, b: Budget) -> Budget {
+    budget(std.f64.max(a.speed, b.speed), std.f64.max(a.acceleration, b.acceleration), std.f64.max(a.jolt, b.jolt))
+}
+/// Whatever either of two supports may do, for the moment both have hold of the camera.
+priv fn widest(a: Limits, b: Limits) -> Limits {
+    Limits { travel: a.travel.widest(b.travel), turn: a.turn.widest(b.turn), corner: std.f64.max(a.corner, b.corner), whip: a.whip.widest(b.whip) }
+}
+
 /// What a running body may do to a camera. Feet hardly throw it about, but they turn it very abruptly: the
 /// recordings at a run reach half of this, with a small camera.
 pub fn Limits.in_hand(l: Limits) -> Limits {

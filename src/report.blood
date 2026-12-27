@@ -29,9 +29,8 @@ priv fn leads(a: Finding, b: Finding) -> bool {
 /// Checks a take at the frame rate it will be shown at.
 pub fn Take.check(t: Take, fps: f64) -> Report {
     let rate = if std.f64.is_finite(fps) && fps >= 1.0 && fps <= 1000.0 { fps } else { 24.0 }
-    let limits = t.support.limits()
     let plan = trace_of(t.from_s, t.to_s, rate) { s => t.planned(s) }
-    let found = faults(plan, limits, t.whips)
+    let found = strained(t, t.from_s, t.to_s, rate, false)
     // Grip never breaks a path, so what looks like a break here is a very hard push. Time does mend it.
     for f in mut found {
         if f.fix.len() > 0 {
@@ -66,11 +65,10 @@ pub fn Take.check(t: Take, fps: f64) -> Report {
     }
     if !bad {
         // The move is sound, so anything left comes from the body on it. A runner's feet add most.
-        let made = trace_of(t.from_s, t.to_s, rate) { s => t.at(s) }
         let note = "The body shoves the camera harder than anybody would."
-        let fix = if t.support.is_carried() { "Lower shake, steps, response or tremor." } else { "Lower shake, response or tremor. A very light kg also trembles more." }
-        for f in faults(made, if t.support.is_carried() { limits.in_hand() } else { limits.eased(1.5) }, t.whips) {
+        for f in strained(t, t.from_s, t.to_s, rate, true) {
             if f.level is .Look { continue }
+            let fix = if t.held_by(f.at_s).is_carried() { "Lower shake, steps, response or tremor." } else { "Lower shake, response or tremor. A very light kg also trembles more." }
             found.push(Finding { rule: "shake.${f.rule}", note: note.clone(), fix: fix.clone(), longer: 1.0, group: 1, unit: f.unit.clone(), level: f.level, at_s: f.at_s, from_s: f.from_s, to_s: f.to_s, value: f.value, limit: f.limit })
         }
     }
@@ -100,9 +98,16 @@ pub fn Take.check(t: Take, fps: f64) -> Report {
     } }
     in_order(mut found)
     Report {
-        name: t.support.name(), from_s: t.from_s, to_s: t.to_s, fps: rate
+        name: names_of(t), from_s: t.from_s, to_s: t.to_s, fps: rate
         peak_speed: most(plan.travel), peak_turn: most(plan.turn), findings: move found, held: true
     }
+}
+
+/// Everything that carries it, in order: "shoulder, vehicle, crane".
+priv fn names_of(t: Take) -> str {
+    let out = t.support.name()
+    for p in t.shot.passes { out = "$out, ${p.support.name()}" }
+    out
 }
 
 priv fn belongs(s: Shot, f: Finding, r: Region) -> bool {

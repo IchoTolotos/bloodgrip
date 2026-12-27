@@ -73,6 +73,7 @@ A new shot has a 35 mm lens on 36 mm film at f/4: `shot.mm`, `shot.gate_mm`, `sh
 - **Car mount:** `.Vehicle` with `trail`, or with `follow` if the car goes straight. It stays bolted on through hard braking. The street is an ordinary one: `operator.tremor = 0.4` for a smooth road or a stabilised car rig, `4` for crawling over cobbles.
 - **Steadicam float:** `operator.breath` sets it. `0.4` is nearly a gimbal, `1` a calm operator, `1.6` as much as a real five-minute take floats.
 - **Racing drone:** `.Fpv` with marks left and right of the gaps, 2.5 s apart or more for an easy weave, 2 s for a hard one. Let it look far ahead. Leave `roll` alone, it banks by itself.
+- **Hand the camera on without a cut:** write one shot with all its marks, start it on the first support and say who takes over when: `shot.pass(11.3, .Vehicle)`, `shot.pass(18.7, .Crane)`. The path runs on, the body changes within half a second, and the report judges each stretch by what carries it there. A new one brings its usual weight; `shot.pass_to(grip.Pass { at_s: 22.6, support: .Fpv, over_s: 0.7, operator: .. })` says otherwise. Go up and down on a crane with three or more marks, because a shot that changes hands has no `arm`. A `.Head` or `.Lock` may only take over once the camera stands. Slow down before a slow support takes over: a drone at 14 m/s cannot be given to a crane.
 - **Position and aim apart:** `shot.stand(t, eye)` moves only the camera, `shot.look(t, point)` only the head.
 - **Turn from one person to another:** `shot.pan(2.0, 3.6, point)`. Two `look`s would drag the aim through the empty space between them, or through the camera.
 - **Whip, then move on:** `mark(0.0, here, a)`, `whip(1.5, 2.2, b, ..)`, `hold(4.6)`, `mark(9.0, there, b)`.
@@ -94,6 +95,17 @@ A new shot has a 35 mm lens on 36 mm film at f/4: `shot.mm`, `shot.gate_mm`, `sh
 - `seed` is another take of the same move.
 - **A phone:** `.Shoulder`, `mm = 26.0`, `stop = 0.0`, `kg = .Some(2.0)`, `manner = .Rough`.
 - **A hit or an explosion** is Bloodshot's own: `take.camera(t, aspect).moved(hit.at(t.to_f64()))` with a `CameraImpulse`.
+
+## Show the gear
+
+For a shot from behind the scenes, `gear.blood` draws what carries a take: the operator, the Steadicam, the car, the crane, the drone, the dolly or the tripod, and the camera with its red lamp. It is never in the picture unless you draw it.
+
+```blood
+let gear = grip.Gear.build(mut geometry)
+gear.draw(mut stage.scene3d, take, t, t + stage.shutter_s.to_f64()) { p => 0.0 }   // the height of the ground under a point
+```
+
+Film it with a second take. In a shot that changes hands, each one stands where it gave the camera away. Never draw a take's gear in its own picture: the camera is inside it.
 
 ## Read the report
 

@@ -18,6 +18,7 @@ priv fn longer_shot(s: Shot, a: f64, b: f64, k: f64) -> Shot {
         x.to_s = later(x.to_s, a, b, k)
         x.landing.settle_s = std.f64.max(0.0, end - x.to_s)
     }
+    for x in mut out.passes { x.at_s = later(x.at_s, a, b, k) }
     for x in mut out.follows {
         x.from_s = later(x.from_s, a, b, k)
         x.to_s = later(x.to_s, a, b, k)
@@ -90,8 +91,7 @@ priv fn left_over(t: Take, fps: f64, r: Region, a: f64, b: f64, k: f64) -> Optio
     let lo = later(r.span.from_s, a, b, k) - 0.1
     let hi = later(r.span.to_s, a, b, k) + (if head_only { 0.1 } else { 0.3 })
     let first = std.f64.max(0.0, std.f64.floor((lo - 1.0 - take.from_s) * fps))
-    let around = trace_of(take.from_s + first / fps, std.f64.min(take.to_s, hi + 1.0), fps) { s => take.planned(s) }
-    for f in faults(around, t.support.limits(), take.whips) {
+    for f in strained(take, take.from_s + first / fps, std.f64.min(take.to_s, hi + 1.0), fps, false) {
         if !(f.level is .Fault && f.at_s > lo && f.at_s < hi) || (head_only && !f.rule.starts_with("turn.")) { continue }
         // A whip, its settling and a move beside it are troubles with a cure each. One must not hide another's.
         if region_of(shot, f) is .Some(q) { if q.kind != r.kind { continue } }
@@ -201,7 +201,7 @@ priv fn advice(t: Take, fps: f64, r: Region, f: Finding) -> Advice {
                 // With the rest of the move sound before, this stretch would only push the trouble next door.
                 let next_door = alone && whole.is_some()
                 if next_door {
-                    for q in faults(trace_of(t.from_s, t.to_s, fps) { s => t.planned(s) }, t.support.limits(), t.whips) {
+                    for q in strained(t, t.from_s, t.to_s, fps, false) {
                         if q.at_s > a - 0.1 && q.at_s < b + 0.3 && (q.at_s < lo - 0.1 || q.at_s > hi + 0.1) { next_door = false }
                     }
                 }
