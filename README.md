@@ -25,7 +25,7 @@ Bloodshot has the lens, the crane curve, impacts, tripod rumble and a handheld d
 - **Weight** shows when the move starts, brakes and turns. `kg` makes it swing further and slower.
 - **Every support gives in its own way.** A crane bounces as it settles, a car dives on the brakes, a Steadicam floats, a filming drone keeps its lens level and a racing drone banks.
 - **The camera can change hands** in the middle of a shot, from a runner to a car to a crane to a drone, without a cut: `shot.pass(11.3, .Vehicle)`.
-- **You can show the gear.** The operator, car, crane, drone, dolly or tripod stands where the take says it does, for a shot from behind the scenes. Off unless you draw it.
+- **You can show the gear.** The operator, car, crane, drone, dolly or tripod stands where the take says it does, for a shot from behind the scenes. Feet land on the steps you feel in the shake, wheels turn, and `take.footsteps()` gives the sound its times. Off unless you draw it.
 - **A checker reads the move for you.** An agent cannot see a jerk in a still. BloodGrip says where it is and what caused it. For its own takes it tries a fix first and tells you the one that works.
 
 ```text
