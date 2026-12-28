@@ -52,7 +52,7 @@ here in the same way, from 0.5 Hz. The hover keeps only what is slower than two 
 - **Judged:** `.Dolly`, `.Slider`, `.Pedestal`, `.Jib` and `.Crane`. No measured recording of one was found. The
   arms at least swing as far as a mass on a spring at their own pitch would. Also judged: how a racing
   drone buzzes, how far its aim follows the craft, and all speed limits.
-- **The operator you can draw:** the walk and run in `bloodshot/bloodgrip/strides.blood` are not a recording. Ichor,
+- **The operator you can draw:** the walk and run in `bloodshot/strides.blood` are not a recording. Ichor,
   an animation library for Blood, performed them at seven speeds with NVIDIA's Kimodo on top, and each is the mean of
   several strides. The feet land where the recorded steps do.
 - **Not shipped:** only the five loops above are in the repository. Everything else was measured, not copied.

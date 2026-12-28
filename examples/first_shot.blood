@@ -1,9 +1,6 @@
 /// A first film with BloodGrip: somebody walks through a yard and turns a corner. A shoulder camera trails
-/// them, then a crane watches them go. Copy it into src/examples/studies of a Bloodshot checkout with BloodGrip
-/// in it, then:
-///
-///   ./scripts/bloodshot build first_shot
-///   ./target/first_shot --size 960x540 --scale 1 --backend ffmpeg -o target/first_shot.mp4
+/// them, then a crane watches them go. The README says how to copy it and build it.
+/// Give the copy a namespace of its own, because Bloodshot reads this file too.
 namespace bloodshot.first_shot
 
 priv const CUT_S: f64 = 8.0
