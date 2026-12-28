@@ -409,7 +409,8 @@ priv fn mounted(base: [Six], start: f64, dt: f64, give: Give, luck: Luck, weight
         if ride is .Some(tape) {
             let (far, turned) = if give.ride is .Street { road_at(speed[i]) } else { (1.0f64, 1.0f64) }
             let q = faced(mirrored(moment(tape, t + luck.entry * tape.seconds), side_of), c, s)
-            for k in 0..6 { shake.v[k] += (if k < 3 { far } else { turned }) * std.f64.min(weight.tremor, 1.5) * q.v[k] }
+            for k in 0..6 { shake.v[k] += (if k < 3 { far } else { turned * give.ride_turns }) * std.f64.min(weight.tremor, 1.5) * q.v[k] }
+            shake.v[2] += give.ride_arm_m * turned * std.f64.min(weight.tremor, 1.5) * q.v[4] * RAD
         }
         tremor.push(shake)
     }

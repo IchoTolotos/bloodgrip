@@ -25,6 +25,8 @@ pub enum Support {
     Gimbal
     /// Bolted to a car on an ordinary street.
     Vehicle
+    /// A crane arm on the roof of a car, with a stabilised head: chases, and swings round what it chases.
+    ArmCar
     /// A camera drone. Its own gimbal keeps the lens level whatever the craft does.
     Drone
     /// A racing drone. The lens is fixed to the craft, so the horizon banks through every turn.
@@ -94,6 +96,7 @@ pub fn Support.limits(s: Support) -> Limits {
         .Shoulder => Limits { travel: budget(7.0, 9.0, 155.0), turn: budget(165.0, 780.0, 11000.0), corner: 7.0 }
         .Hip => Limits { travel: budget(7.0, 10.0, 190.0), turn: budget(180.0, 950.0, 14500.0), corner: 8.0 }
         .Vehicle => Limits { travel: budget(40.0, 10.0, 115.0), turn: budget(140.0, 540.0, 5200.0), corner: 8.0 }
+        .ArmCar => Limits { travel: budget(40.0, 11.0, 90.0), turn: budget(120.0, 460.0, 4300.0), corner: 9.0 }
         .Drone => Limits { travel: budget(24.0, 12.0, 125.0), turn: budget(140.0, 560.0, 6000.0), corner: 10.0 }
         .Fpv => Limits { travel: budget(40.0, 25.0, 320.0), turn: budget(320.0, 1500.0, 16000.0), corner: 25.0 }
         .Virtual => Limits { travel: budget(60.0, 24.0, 240.0), turn: budget(190.0, 900.0, 11000.0), corner: 20.0 }
@@ -109,12 +112,12 @@ pub fn Support.name(s: Support) -> str {
     match s {
         .Lock => "lock", .Head => "head", .Slider => "slider", .Dolly => "dolly", .Pedestal => "pedestal"
         .Jib => "jib", .Crane => "crane", .Shoulder => "shoulder", .Hip => "hip"
-        .Stabilizer => "stabilizer", .Gimbal => "gimbal", .Vehicle => "vehicle", .Drone => "drone", .Fpv => "fpv", .Virtual => "virtual"
+        .Stabilizer => "stabilizer", .Gimbal => "gimbal", .Vehicle => "vehicle", .ArmCar => "arm car", .Drone => "drone", .Fpv => "fpv", .Virtual => "virtual"
     }
 }
 
 /// How many times heavier or lighter than usual still changes something. A camera hardly alters how a car dives.
-priv fn reach_of(s: Support) -> f64 { if s is .Vehicle | .Drone | .Fpv { 1.5 } else { 6.0 } }
+priv fn reach_of(s: Support) -> f64 { if s is .Vehicle | .ArmCar | .Drone | .Fpv { 1.5 } else { 6.0 } }
 
 /// Camera weight the feel was tuned at.
 priv fn usual_kg(s: Support) -> f64 {
@@ -151,6 +154,9 @@ priv struct Give {
     pub idle: f64 = 0.0
     /// A recording to ride on as well.
     pub ride: Ride = .Smooth
+    /// How much of the recording's turning still reaches the lens, and by how long an arm its nodding lifts it.
+    pub ride_turns: f64 = 1.0
+    pub ride_arm_m: f64 = 0.0
     /// Leans into a turn as far as flying it takes.
     pub banks: bool = false
 }
@@ -171,6 +177,8 @@ priv fn give_of(s: Support) -> Give {
         .Gimbal => Give { flex: v3(0.004, 0.004, 0.003), drag: 0.35, nod: 0.02, lean: 0.02, hz: 0.9, damping: 0.8 }
         // Measured on two cars starting, stopping and cornering.
         .Vehicle => Give { flex: v3(0.003, 0.002, 0.006), drag: 0.10, nod: 0.16, lean: 0.25, hz: 1.6, damping: 0.60, ride: .Street }
+        // By eye: nobody publishes how much of the road gets through. The head keeps the lens level; the long arm sways.
+        .ArmCar => Give { flex: v3(0.016, 0.006, 0.022), drag: 0.14, behind_s: 0.050, nod: 0.02, lean: 0.03, hz: 0.95, damping: 0.34, ride: .Street, ride_turns: 0.10, ride_arm_m: 2.0 }
         // Real ones tip by 30 degrees to brake while the lens shakes by less than 0.02. They do slide on, and back a little.
         .Drone => Give { flex: v3(0.060, 0.040, 0.030), drag: 0.18, behind_s: 0.100, hz: 0.7, damping: 0.62, rumble_deg: 0.012, rumble_hz: 1.1, full_speed: 8.0, idle: 0.5, ride: .Air }
         .Fpv => Give { flex: v3(0.012, 0.012, 0.012), drag: 0.05, nod: -0.80, hz: 2.4, damping: 0.75, rumble_m: 0.004, rumble_deg: 0.22, rumble_hz: 3.2, full_speed: 10.0, idle: 0.4, banks: true }

@@ -49,7 +49,9 @@ here in the same way, from 0.5 Hz. The hover keeps only what is slower than two 
 
 - **Guessed on the way:** the lens of the Steadicam take, so its sizes may be a quarter off. RealEstate10K has no
   metres, so its sizes were taken against the walking speed.
-- **Judged:** `.Dolly`, `.Slider`, `.Pedestal`, `.Jib` and `.Crane`. No measured recording of one was found. The
+- **Judged:** `.Dolly`, `.Slider`, `.Pedestal`, `.Jib`, `.Crane` and `.ArmCar`. No measured recording of one was found.
+  The arm car rides on the recorded street; how much of it gets through the arm and the head is a guess. Its 4.3 m and
+  72° a second lie within what rental houses state: 3.7 to 4.6 m, and 5 to 8 seconds for a whole turn. The
   arms at least swing as far as a mass on a spring at their own pitch would. Also judged: how a racing
   drone buzzes, how far its aim follows the craft, and all speed limits.
 - **The operator you can draw:** the walk and run in `bloodshot/strides.blood` are not a recording. Ichor,

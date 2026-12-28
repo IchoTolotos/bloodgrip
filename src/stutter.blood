@@ -11,14 +11,21 @@ priv const BLUR: f64 = 1.0 / 16.0
 priv const SEEN_S: f64 = 0.4
 
 /// Whether the head is on its way from one thing to another here, with nobody to follow.
-priv fn sweeps(s: Shot, t: f64) -> bool {
+priv fn sweeps(take: Take, t: f64) -> bool {
+    let s = take.shot
     if followed(s, t) { return false }
     for w in s.whips { if t > w.from_s && t < whip_end(w) { return w.slow } }
     for i in 1..s.looks.len() {
         let a = s.looks[i - 1]
         let b = s.looks[i]
         // Many looks close together track something that moves.
-        if t > a.at_s && t < b.at_s { return b.at_s - a.at_s > 0.75 && b.value.sub(a.value).length() > 0.05 }
+        if t > a.at_s && t < b.at_s {
+            let aim = b.value.sub(a.value)
+            let own = take.planned(b.at_s).eye.sub(take.planned(a.at_s).eye)
+            // So does a point that travels along with the camera.
+            let along = own.length() > 0.5 * (b.at_s - a.at_s) && aim.sub(own).length() < 0.6 * own.length()
+            return b.at_s - a.at_s > 0.75 && aim.length() > 0.05 && !along
+        }
     }
     false
 }
@@ -34,7 +41,7 @@ priv fn stutters(t: Take, fps: f64) -> Vec<Finding> {
     for i in 0..=n {
         let s = t.from_s + i.to_f64() / fps
         let step: f64 = 0.0
-        if i < n && sweeps(t.shot, s) {
+        if i < n && sweeps(t, s) {
             let a = t.planned(s)
             let b = t.planned(s + 1.0 / fps)
             step = std.f64.tan(a.forward().angle_to(b.forward()) * RAD) * a.mm / t.gate_mm

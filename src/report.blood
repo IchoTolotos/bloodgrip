@@ -88,6 +88,12 @@ pub fn Take.check(t: Take, fps: f64) -> Report {
     }
     found.append_move(lens_troubles(t))
     found.append_move(stutters(t, rate))
+    for f in move arm_troubles(t) {
+        group += 1
+        let g = f
+        g.group = group
+        found.push(move g)
+    }
     for f in t.shot.notes { found.push(f.clone()) }
     if t.support is .Jib | .Crane { if t.shot.arm is .Some(pivot) {
         let keys = on_arm(t.shot.eyes, pivot)
@@ -219,7 +225,7 @@ priv fn Report.headline(r: Report) -> str {
         else { return if r.held { "The support cannot make this move." } else { "This is more than the limits it was checked against." } }
     }
     if shaken { return "The move is fine, but the shake is too strong." }
-    if hit { return "The move is fine, but the camera hits something." }
+    if hit { return "The move is fine, but the camera or its car hits something." }
     if r.held { "The support can make this move." } else { "Within its limits." }
 }
 

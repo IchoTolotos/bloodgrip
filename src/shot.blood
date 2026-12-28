@@ -86,6 +86,9 @@ pub struct Shot {
     /// When both come to rest on one mark, the head lands this much after the feet. Unset uses 0.15 s, or
     /// 0.3 s on a crane or jib, where two people work.
     pub head_late_s: Option<f64> = .None
+    /// Points on the ground the car of an `.ArmCar` drives through. Unset, it drives where the camera goes, only
+    /// straighter. Give it to keep the car in its lane while the arm swings the camera across.
+    pub lane: Vec<Vec3> = []
     priv eyes: Vec<Key> = []
     priv looks: Vec<Key> = []
     priv rolls: Vec<Key> = []
@@ -394,6 +397,10 @@ priv fn validate(s: Shot, from_s: f64, to_s: f64) fails { Error } {
         if p.at_s - 0.5 * p.over_s < from_s || p.at_s + 0.5 * p.over_s > to_s { fail refuse("Pass ${i + 1} at ${sec(p.at_s)} is not inside the take, ${sec(from_s)} to ${sec(to_s)}. Start the shot on that support, or move the pass.") }
         if i > 0 && p.at_s - 0.5 * p.over_s < s.passes[i - 1].at_s + 0.5 * s.passes[i - 1].over_s { fail refuse("Pass ${i + 1} at ${sec(p.at_s)} begins before the one at ${sec(s.passes[i - 1].at_s)} is over.") }
         check_operator(p.support, p.operator)?
+    }
+    for i in 0..s.lane.len() {
+        if !s.lane[i].is_finite() || s.lane[i].length() > 1.0e6 { fail refuse("Lane point ${i + 1} is not a usable point.") }
+        if s.lane.len() < 2 || (i > 0 && s.lane[i].sub(s.lane[i - 1]).length() < 1.0) { fail refuse("A lane needs two points or more, at least a metre apart.") }
     }
     if s.passes.len() > 0 && s.arm.is_some() { fail refuse("An arm swings the whole shot about one pivot, so it cannot change hands. Take the arm away and give the crane three or more marks along its arc.") }
     let still = s.support is .Lock | .Head

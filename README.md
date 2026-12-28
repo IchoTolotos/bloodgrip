@@ -16,11 +16,12 @@ let take = shot.take(0.0, 6.0)?
 ```
 
 - **Real hands.** Every step, breath and tremor is a recording of a real camera. The steps follow the ground the camera covers, so when it stops, so do they.
-- **Fifteen supports**, from a shoulder to a crane to a racing drone, and each gives in its own way.
+- **Sixteen supports**, from a shoulder to a crane arm on a car to a racing drone, and each gives in its own way.
+- **Shot sizes by name.** Ask for a close-up or a shot over the shoulder, and it works out where to stand with your lens.
 - **Six lens sets and a zoom**, with the focal lengths and the blur of real cinema lenses.
 - **The camera can change hands** in the middle of a shot without a cut.
 - **You can show the gear:** the operator, car, crane, drone or dolly, moving as the take says.
-- **A checker reads the move for you.** An agent cannot see a jerk in a still. BloodGrip says where it is, what caused it and what fixes it.
+- **A checker reads the move for you.** An agent cannot see a jerk in a still. BloodGrip says where it is, what caused it and what fixes it. It checks the cuts between takes too.
 
 ## Get it
 
@@ -119,6 +120,7 @@ All of it happens once, in `shot.take`. After that a take only looks up the time
 | `.Drone` | Distance and height | A level lens, sliding on after braking, drifting 5 cm in a hover | 4 |
 | `.Fpv` | Racing through gaps | Banks hard into every turn | 1 |
 | `.Vehicle` | Car mounts | The street, nose down on the brakes | 20 |
+| `.ArmCar` | Chases, and swings round what it chases | The road as sway, hardly as shaking; the arm swings on a little | 20 |
 | `.Pedestal` | Straight up or down | Almost nothing | 20 |
 | `.Lock` `.Virtual` | Nothing should show | Nothing | |
 
@@ -148,6 +150,29 @@ shot.lens(.Classic, 32.0)
 - **The report says** when the set has no such length, when it does not open that far and when a lens that cannot zoom is asked to.
 - The makers built more lengths than these. The sets do not imitate colour, flares or softness, and none of the makers has anything to do with BloodGrip.
 
+## Frame people
+
+Say who is there and how much of them to show. BloodGrip finds the place for the lens the shot has, so set the lens first.
+
+```blood
+let anna = bloodgrip.Person { eyes: bloodgrip.v3(0.0, 1.62, 0.0), looks_at: bloodgrip.v3(1.4, 1.70, 0.2) }
+let ben = bloodgrip.Person { eyes: bloodgrip.v3(1.4, 1.70, 0.2), looks_at: anna.eyes, tall_m: 1.85 }
+shot.lens(.Classic, 50.0)
+shot.show(0.0, anna, bloodgrip.Framing { size: .Medium })
+shot.show(4.0, anna, bloodgrip.Framing { size: .CloseUp })          // a push in
+
+let over = bloodgrip.Shot.on(.Shoulder)
+over.lens(.Classic, 75.0)
+over.show_over(0.0, ben, anna, bloodgrip.Framing { size: .MediumCloseUp })     // over Ben's shoulder at Anna
+```
+
+- **Sizes:** `.ExtremeCloseUp`, `.CloseUp`, `.MediumCloseUp`, `.Medium`, `.Cowboy` (to mid-thigh), `.Full`, `.Wide`.
+- **People:** `eyes` is the point between their eyes. `tall_m` is 1.75 unless you say so, and a child's larger head follows from it. Creatures need `head_m`, chin to crown. Give `ground_y` for somebody who sits or kneels. `Person.standing(feet, looks_at, tall_m)` finds the eyes for you.
+- **Angle:** `round_deg` is 35 by default, 0 looks them straight in the face, 90 sees their left side and -90 their right. For the answer in a talk, turn the sign: the camera then stays on one side of the line between the two. `above_m` raises or lowers the camera.
+- **Air:** somebody who looks to the side gets room in front of the face. `room: 0.0` centres them. For another picture shape, set `aspect`.
+- `shot.setup(anna, framing)` gives the place without making a mark, such as the offset for a `follow`.
+- It does not know your walls. Check with `touches`, and look at a still.
+
 ## Recipes
 
 ### Paths
@@ -167,6 +192,7 @@ shot.lens(.Classic, 32.0)
 - **Keep to one side of them:** `shot.follow(..)` takes the same, but its offset is in scene axes and never turns.
   Both soften a sudden start or stop. Add no marks or turns inside that stretch. If it ends before the take does, the camera rolls to a stop. In narrow places check with `touches`.
 - **Car mount:** `.Vehicle` with `trail`, or with `follow` if the car goes straight. It stays bolted on through hard braking. The street is an ordinary one: `operator.tremor = 0.4` for a smooth road or a stabilised car rig, `4` for crawling over cobbles.
+- **Crane arm on a car:** `.ArmCar`. Write marks for the camera as usual, one about every two seconds along with whatever it chases. BloodGrip works out where the car has to drive so that its 4.3 m arm reaches. Give `shot.lane`, two or more points on the road, to keep the car in its lane while the arm swings the camera across. `take.arm_car(t, ground_y)` says where the car and the arm are. The report finds an arm that is too short or too slow, `touches` also finds what the car would hit.
 - **Racing drone:** `.Fpv` with marks left and right of the gaps, 2.5 s apart or more for an easy weave, 2 s for a hard one. Let it look far ahead. Leave `roll` alone, it banks by itself.
 - **Steadicam float:** `operator.breath` sets it. `0.4` is nearly a gimbal, `1` a calm operator, `1.6` as much as a real five-minute take floats.
 
@@ -183,6 +209,7 @@ Write one shot with all its marks, start it on the first support and say who tak
 ### Focus, lens and timing
 
 - **Focus** stays on what the camera looks at until the first `pull`, then on that point. A whip or a pan takes focus along. `shot.focus_on_aim(from, to)` hands it back. Pull a beat after the camera settles.
+- **Dolly zoom:** `shot.keep_size(from, to, point)` over the whole move, from rest to rest. The lens follows the distance, so whatever stands at `point` stays the same size while the background grows or shrinks.
 - `shot.zoom(from, to, mm)`, on a set only with `.Zoom`. `shot.roll(t, degrees)`: the horizon rolls between two `roll`s; positive drops the right edge.
 - `shot.ease` is how much of a two-mark move goes into building up, 0.05 to 0.5. `shot.head_late_s = .Some(0.0)` lands head and feet together.
 
@@ -200,7 +227,7 @@ Write one shot with all its marks, start it on the first support and say who tak
 
 ## Show the gear
 
-For a shot from behind the scenes, `gear.blood` draws what carries a take: the operator, the Steadicam, the car, the crane, the drone, the dolly or the tripod, and the camera with its red lamp. It is never in the picture unless you draw it. The operator walks, runs and takes stairs like a person, and each foot lands on a step you feel in the shake. The car's wheels turn with the way it drives.
+For a shot from behind the scenes, `gear.blood` draws what carries a take: the operator, the Steadicam, the car, the arm car, the crane, the drone, the dolly or the tripod, and the camera with its red lamp. It is never in the picture unless you draw it. The operator walks, runs and takes stairs like a person, and each foot lands on a step you feel in the shake. The car's wheels turn with the way it drives.
 
 ```blood
 let gear = bloodgrip.Gear.build(mut geometry)?
@@ -223,7 +250,7 @@ FAULT 0.21 s  travel.acceleration 22.80 m/s², limit 4.50. Starts or brakes too 
 
 - `FAULT`: this support could not do it. BloodGrip has tried the time it suggests, so do what each line says and check again. Or shorten the distance, or choose another support. Never raise a limit to hide it.
 - `shake.` in front of a rule: the move is fine, the body on it is too strong.
-- `LOOK`: allowed, but watch that moment. `kink` and `lurch` are abrupt changes, `dip` is a stop nobody asked for, `takes_back` is a pan that corrects itself, `path.straight` is a curve turning ruler-straight, `lens.jump` and `focus.jump` happen in one frame, `lens.length`, `lens.stop` and `lens.zoom` ask a set for what it cannot do, `arm.swing` is a pivot in the wrong place, `whip.cut` is a whip you cut into.
+- `LOOK`: allowed, but watch that moment. `kink` and `lurch` are abrupt changes, `dip` is a stop nobody asked for, `takes_back` is a pan that corrects itself, `path.straight` is a curve turning ruler-straight, `lens.jump` and `focus.jump` happen in one frame, `lens.length`, `lens.stop` and `lens.zoom` ask a set for what it cannot do, `arm.swing` is a pivot in the wrong place, `whip.cut` is a whip you cut into, `turn.stutter` is a pan so fast that its background jumps from picture to picture (below 48 fps, and only when nobody is followed), `frame.near` and `frame.size` are a lens too wide for the size you asked for.
 - `report.is_clean()` belongs in a test. `report.json()` is for scripts.
 
 Two more questions the report cannot answer alone. Add what they find with `report.insert(..)`:
@@ -234,6 +261,24 @@ report.insert(take.keeps(0.0, 6.0, 16.0 / 9.0, 0.9) { t => face_at(t) })
 ```
 
 `touches` finds walls and pillars the camera goes through or passes closer than 0.2 m. Solids count from 1. `keeps(from, to, aspect, edge)` finds when a face leaves the picture or goes soft: an `edge` of 1 is the edge of the frame, 0.9 leaves some air. It can be meant, so it is a `LOOK`. `take.frame(t, point, aspect)` gives one point's place in the picture, -1 to 1.
+
+## Check the cuts
+
+```blood
+let film = bloodgrip.Edit.new(16.0 / 9.0)
+film.add(first) { t => [anna_at(t), ben_at(t)] }
+film.add(second) { t => [anna_at(t), ben_at(t)] }
+std.sys.Stdio.eprintln(film.check().text())
+```
+
+Add the takes in the order they are shown. The closure gives everybody at a time of that take, always the same people in the same order. All of these can be meant, so they are `LOOK`s:
+
+- `cut.line`: the camera changes sides of the line between two people, so left and right swap.
+- `cut.jump`: the two pictures are nearly the same, so somebody seems to jump.
+- `cut.eyeline`: two people look at each other but the same way across the picture.
+- `cut.direction`: somebody goes right and after the cut left.
+
+The line runs between whoever fills the picture and the one they look at. If a scene is about two who do not look at each other, say `film.between(0, 1)` before adding the take. People who are somewhere else after the cut start afresh.
 
 ## Check a camera BloodGrip did not make
 
@@ -252,7 +297,7 @@ The second argument of `pose_of` is how many metres one scene unit is. `take.cam
 
 ## The rehearsal film
 
-A hall and a street. Inside: `take=shoulder`, `run`, `steadicam`, `gimbal`, `dolly`, `crane`, `jib`, `drone`, `whip`. Outside: `car`, `hover`, `fpv`. Compare hands on the same move with `hand=bloodgrip`, `hand=none` and `hand=bloodshot`, Bloodshot's own drift. Try `take=shoulder kg=30`, `shake=2`, `lens=scope` or another `seed`, each with its own `--set`.
+A hall and a street. Inside: `take=shoulder`, `run`, `steadicam`, `gimbal`, `dolly`, `crane`, `jib`, `drone`, `whip`. Outside: `car`, `arm`, `hover`, `fpv`. Compare hands on the same move with `hand=bloodgrip`, `hand=none` and `hand=bloodshot`, Bloodshot's own drift. Try `take=shoulder kg=30`, `shake=2`, `lens=scope` or another `seed`, each with its own `--set`.
 
 ## Layout
 
@@ -260,13 +305,16 @@ A hall and a street. Inside: `take=shoulder`, `run`, `steadicam`, `gimbal`, `dol
 |---|---|
 | [src/shot.blood](src/shot.blood) | What you write |
 | [src/course.blood](src/course.blood), [src/take.blood](src/take.blood) | The path, the head, focus and lens |
-| [src/hand.blood](src/hand.blood), [src/support.blood](src/support.blood) | The body and the fifteen supports |
+| [src/hand.blood](src/hand.blood), [src/support.blood](src/support.blood) | The body and the sixteen supports |
+| [src/arm_car.blood](src/arm_car.blood) | Where the car under a crane arm drives |
+| [src/framing.blood](src/framing.blood) | Shot sizes, and over whose shoulder |
 | [src/lenses.blood](src/lenses.blood) | The lens sets |
 | [src/recordings.blood](src/recordings.blood), [src/rides.blood](src/rides.blood), [src/tape.blood](src/tape.blood) | Real cameras in real hands, a real street and a real hover, and how they are played back |
-| [src/check.blood](src/check.blood), [src/joins.blood](src/joins.blood) | What can be wrong with a move |
+| [src/check.blood](src/check.blood), [src/joins.blood](src/joins.blood), [src/stutter.blood](src/stutter.blood) | What can be wrong with a move |
+| [src/cuts.blood](src/cuts.blood) | What can be wrong with a cut |
 | [src/advice.blood](src/advice.blood), [src/report.blood](src/report.blood) | The advice, tested before it is given |
 | [bloodshot](bloodshot) | The bridge to `Camera3D`, the visible gear, and the sets of the rehearsals |
-| [main.blood](main.blood) | The rehearsal film, with twelve more moves to copy from |
+| [main.blood](main.blood) | The rehearsal film, with thirteen more moves to copy from |
 
 `src` needs nothing but Blood's `std`. To test all of it, from the root of the Bloodshot checkout:
 
@@ -282,6 +330,6 @@ We use BloodGrip for our own films, so it also gets better with whatever we run 
 
 ## Where the numbers come from
 
-The checker and the give of the shoulder and the hip come from a Blender camera kit made for a film. They match it to eight decimals, and the reference numbers are checked in. The shake comes from [real recordings](docs/recordings.md), and the tests hold it to their size, speed and irregularity. Cars, drones, gimbals and the Steadicam are [measured against real ones](docs/recordings.md) too. The dolly, slider, pedestal, jib and crane are tuned by eye. The limits are rehearsal limits for believable moves, not manufacturers' figures.
+The checker and the give of the shoulder and the hip come from a Blender camera kit made for a film. They match it to eight decimals, and the reference numbers are checked in. The shake comes from [real recordings](docs/recordings.md), and the tests hold it to their size, speed and irregularity. Cars, drones, gimbals and the Steadicam are [measured against real ones](docs/recordings.md) too. The dolly, slider, pedestal, jib, crane and arm car are tuned by eye; the arm car's length and swing follow rental sheets. The cut checker comes from the same film and gives the same verdicts as the original on 214 cuts, wherever both have the same rule. The pace of a pan follows the cinematographers' rule of seven seconds for a picture's width. The limits are rehearsal limits for believable moves, not manufacturers' figures.
 
 MIT licensed. The walking and running recordings are CC BY 4.0, from the [TUM-VIE dataset](https://cvg.cit.tum.de/data/datasets/visual-inertial-event-dataset): keep the credit in `src/recordings.blood` when you copy it. So is the hover in `src/rides.blood`, and the street next to it is MIT from [comma2k19](https://github.com/commaai/comma2k19): keep the credits there as well.

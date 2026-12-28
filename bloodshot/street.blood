@@ -99,8 +99,8 @@ pub fn build_street(mut g: bloodshot.Geometry3D) -> Street fails { bloodshot.Err
     }
 }
 
-/// `ahead` is where the car in front is, if there is one.
-pub fn Street.draw(h: Street, mut s: bloodshot.Scene3D, ahead: Option<bloodgrip.Vec3>) {
+/// `ahead` is where the car in front is when the shutter opens and when it closes, if there is one.
+pub fn Street.draw(h: Street, mut s: bloodshot.Scene3D, ahead: Option<(bloodgrip.Vec3, bloodgrip.Vec3)>) {
     let here = bloodshot.Transform3D {}
     s.directional(h.sun, at(-0.55, -0.70, -0.45), 1.2, at(10.0, 8.6, 6.8))
     s.instance(h.road, here, bloodshot.Material3D { albedo: at(0.16, 0.16, 0.17), roughness: 0.85, albedo_map: h.grit })
@@ -111,7 +111,7 @@ pub fn Street.draw(h: Street, mut s: bloodshot.Scene3D, ahead: Option<bloodgrip.
     s.instance(h.posts, here, bloodshot.Material3D { albedo: at(0.10, 0.12, 0.12), roughness: 0.5 })
     s.instance(h.parked, here, bloodshot.Material3D { albedo: at(0.42, 0.45, 0.47), roughness: 0.35 })
     s.instance(h.tyres, here, bloodshot.Material3D { albedo: at(0.03, 0.03, 0.035), roughness: 0.4 })
-    if ahead is .Some(p) {
-        s.instance(h.car, bloodshot.Transform3D.at(at(p.x.to_f32(), 0.0, p.z.to_f32())), bloodshot.Material3D { albedo: at(0.55, 0.07, 0.04), roughness: 0.35 })
+    if ahead is .Some((p, q)) {
+        s.moving_instance(h.car, bloodshot.Transform3D.at(at(p.x.to_f32(), 0.0, p.z.to_f32())), bloodshot.Transform3D.at(at(q.x.to_f32(), 0.0, q.z.to_f32())), bloodshot.Material3D { albedo: at(0.55, 0.07, 0.04), roughness: 0.35 })
     }
 }

@@ -95,7 +95,7 @@ priv fn upright(p: Vec3, pan_deg: f64) -> bloodshot.Transform3D {
 }
 
 /// What a moment asks of whoever has the camera: how far they have driven, or the body of whoever walks.
-priv struct Gait { pub rolled_m: f64 = 0.0, pub body: Option<Moment> = .None }
+priv struct Gait { pub rolled_m: f64 = 0.0, pub body: Option<Moment> = .None, pub car: Option<ArmCar> = .None }
 
 /// How far behind and to the left of the lens the hips of somebody on foot are.
 priv fn beside(s: Support) -> Option<(f64, f64)> {
@@ -111,6 +111,11 @@ priv fn beside(s: Support) -> Option<(f64, f64)> {
 pub fn Take.gait(t: Take, l: Leg, w: Option<Walker>, s: f64, ground: Vec3 -> f64) -> Gait {
     let body: Option<Moment> = .None
     if w is .Some(p) { if p.steps.len() > 1 { body = .Some(t.moment(l, p, s, if l.support is .Shoulder { .Some(0.63f64) } else { .None }, ground)) } }
+    if l.support is .ArmCar {
+        let x = std.f64.clamp(s, l.from_s, l.to_s)
+        let c = car_under(t, lane_of(t, l, ground(t.planned(x).eye)), x)
+        return Gait { rolled_m: c.along_m, car: .Some(c) }
+    }
     Gait { rolled_m: rolled(t, l, s), body }
 }
 
@@ -169,6 +174,40 @@ priv fn Gear.parts(g: Gear, t: Take, leg: Leg, v: Pose, gait: Gait, ground: f64,
             for side in [-1.0f64, 1.0] {
                 a.rod(g, .Steel, place.add(heading(way + 90.0, 0.0).scale(0.55 * side)).add(ahead.scale(1.42)).add(up.scale(0.74)), plate, 0.016)
                 a.rod(g, .Steel, place.add(heading(way + 90.0, 0.0).scale(0.32 * side)).add(ahead.scale(0.95)).add(up.scale(0.80)), plate, 0.016)
+            }
+        }
+        .ArmCar => {
+            let .Some(c) = gait.car else { return a }
+            // The car rolls on with the camera when its stretch is over, and the arm goes where the lens really is.
+            let tip = v.eye.add(up.scale(HANGS))
+            let off = v3(tip.x - c.tip.x, 0.0, tip.z - c.tip.z)
+            let far = off.length() > 0.12
+            let place = if far { c.place.add(off) } else { c.place }
+            let pivot = if far { c.pivot.add(off) } else { c.pivot }
+            a.car(g.car, upright(place, c.pan_deg), gait.rolled_m)
+            let ground = place.y
+            let roof = v3(pivot.x, ground + 1.36, pivot.z)
+            a.put(g.box, .Black, upright(roof.add(up.scale(0.06)), c.pan_deg).scaled(0.95, 0.07, 1.10))
+            a.rod(g, .Black, roof, pivot.sub(up.scale(0.04)), 0.085)
+            let one = tip.sub(pivot).scale(1.0 / std.f64.max(tip.sub(pivot).length(), 0.01))
+            let across = one.cross(up)
+            let tail = pivot.sub(one.scale(1.15))
+            a.put(g.box, .Black, bloodshot.Transform3D.look_at(pivot.to_scene(), tip.to_scene(), b3(0.0, 1.0, 0.0)).scaled(0.26, 0.20, 0.34))
+            // Two rails and a tube below them, held together, and the weights at the back.
+            for side in [-1.0f64, 1.0] { a.rod(g, .Steel, tail.add(across.scale(0.075 * side)), tip.sub(one.scale(0.10)).add(across.scale(0.035 * side)), 0.026) }
+            a.rod(g, .Black, tail.sub(up.scale(0.10)), tip.sub(one.scale(0.10)).sub(up.scale(0.05)), 0.022)
+            for i in 0..9 {
+                let p = pivot.add(one.scale(0.45 * (i + 1).to_f64()))
+                let w = 0.075 - 0.0044 * (i + 1).to_f64()
+                a.rod(g, .Black, p.add(across.scale(w)), p.sub(across.scale(w)), 0.012)
+            }
+            a.put(g.box, .Black, bloodshot.Transform3D.look_at(tail.to_scene(), pivot.to_scene(), b3(0.0, 1.0, 0.0)).scaled(0.42, 0.34, 0.40))
+            // The head hangs from the tip and holds the camera from both sides.
+            a.rod(g, .Black, tip.add(up.scale(0.06)), tip.sub(up.scale(0.20)), 0.055)
+            for side in [-1.0f64, 1.0] {
+                let arm = tip.sub(up.scale(0.20)).add(right.scale(0.15 * side)).sub(fore.scale(0.20))
+                a.rod(g, .Black, tip.sub(up.scale(0.20)), arm, 0.030)
+                a.rod(g, .Black, arm, v.eye.add(right.scale(0.15 * side)).sub(fore.scale(0.20)), 0.024)
             }
         }
         .Crane | .Jib => {

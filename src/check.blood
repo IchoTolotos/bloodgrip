@@ -94,7 +94,7 @@ priv struct Gauge {
 }
 
 /// One finding for each stretch over the limit, at its worst moment.
-priv fn Gauge.report(g: Gauge, t: Trace, mut out: Vec<Finding>) {
+priv fn over_limit(g: Gauge, t: Trace, mut out: Vec<Finding>) {
     let i: u64 = 0
     let n = g.values.len()
     while i < n {
@@ -157,8 +157,8 @@ priv fn head_gauges(t: Trace, h: Head, x: [Vec3], what: str, width: f64, normal:
         off.values.push(if whip { std.f64.hypot(x[i].x, x[i].z) } else { 0.0 })
         off.limits.push(normal)
     }
-    main.report(t, mut out)
-    if h.whips.len() > 0 { off.report(t, mut out) }
+    over_limit(main, t, mut out)
+    if h.whips.len() > 0 { over_limit(off, t, mut out) }
 }
 
 /// Everything a support could not do.
@@ -172,7 +172,7 @@ priv fn faults(t: Trace, limits: Limits, whips: [Stretch]) -> Vec<Finding> {
 
     let speed = Gauge { rule: "travel.speed", unit: "m/s", note: "Too fast.", offset: 0.5, power: 1.0 }
     for v in t.travel { speed.values.push(v.length()); speed.limits.push(limits.travel.speed) }
-    speed.report(t, mut out)
+    over_limit(speed, t, mut out)
     head_gauges(t, h, t.turn, "speed", 1.0, limits.turn.speed, limits.whip.speed, "°/s", "Turns too fast.", 1.0, mut out)
 
     for w in whips {
@@ -198,9 +198,9 @@ priv fn faults(t: Trace, limits: Limits, whips: [Stretch]) -> Vec<Finding> {
             snap.limits.push((if whip { limits.whip.acceleration } else { limits.turn.acceleration }) * ref_s + 0.001 * t.rate)
         }
         let from = out.len()
-        kick.report(t, mut out)
+        over_limit(kick, t, mut out)
         let split = out.len()
-        snap.report(t, mut out)
+        over_limit(snap, t, mut out)
         for i in from..out.len() {
             let v = if i < split { kick.values.view_of() } else { snap.values.view_of() }
             let at = std.f64.round((out[i].at_s - t.first_s) * t.rate).to_u64() - 1
@@ -220,7 +220,7 @@ priv fn faults(t: Trace, limits: Limits, whips: [Stretch]) -> Vec<Finding> {
         let w = means(t.turn, s)
         let push = Gauge { rule: "travel.acceleration", unit: "m/s²", note: "Starts or brakes too hard.", offset: s.to_f64(), power: 2.0 }
         for a in rates(v, s, t.rate) { push.values.push(a.length()); push.limits.push(limits.travel.acceleration) }
-        push.report(t, mut out)
+        over_limit(push, t, mut out)
         head_gauges(t, h, rates(w, s, t.rate), "acceleration", 2.0 * s.to_f64(), limits.turn.acceleration, limits.whip.acceleration, "°/s²", "The head starts or stops too hard.", 2.0, mut out)
         // Changing course, apart from braking: only the speed common to both sides counts.
         let corner = Gauge { rule: "travel.corner", unit: "m/s²", note: "Turns too sharply for its speed. Round the corner earlier or slow down first.", offset: s.to_f64(), power: 2.0 }
@@ -230,13 +230,13 @@ priv fn faults(t: Trace, limits: Limits, whips: [Stretch]) -> Vec<Finding> {
             corner.values.push(if common > 0.10 { 2.0 * common * std.f64.sin(0.5 * bend) * t.rate / s.to_f64() } else { 0.0 })
             corner.limits.push(limits.corner)
         }
-        corner.report(t, mut out)
+        over_limit(corner, t, mut out)
     }
     if n >= 4 {
         let s = std.num.min<u64>(stride, (n - 1) / 3)
         let jolt = Gauge { rule: "travel.jolt", unit: "m/s³", note: "The push comes on too suddenly. Ease in and out for longer.", offset: 1.5 * s.to_f64(), power: 3.0 }
         for j in rates(rates(means(t.travel, s), s, t.rate), s, t.rate) { jolt.values.push(j.length()); jolt.limits.push(limits.travel.jolt) }
-        jolt.report(t, mut out)
+        over_limit(jolt, t, mut out)
         head_gauges(t, h, rates(rates(means(t.turn, s), s, t.rate), s, t.rate), "jolt", 3.0 * s.to_f64(), limits.turn.jolt, limits.whip.jolt, "°/s³", "The head's push comes on too suddenly. Ease in and out for longer.", 3.0, mut out)
     }
     out
@@ -295,7 +295,8 @@ pub fn Solid.gap(s: Solid, p: Vec3) -> f64 {
     ).length()
 }
 
-/// Where the camera as filmed comes within `margin_m` of any solid, or goes through it.
+/// Where the camera as filmed comes within `margin_m` of any solid, or goes through it. For an `.ArmCar`, its
+/// car may not hit one either.
 pub fn Take.touches(t: Take, solids: [Solid], margin_m: f64) -> Vec<Finding> {
     let out: Vec<Finding> = []
     let n = std.f64.floor((t.to_s - t.from_s) * RATE).to_u64() + 1
@@ -331,6 +332,7 @@ pub fn Take.touches(t: Take, solids: [Solid], margin_m: f64) -> Vec<Finding> {
             }
         }
     }
+    out.append_move(car_touches(t, solids))
     out
 }
 

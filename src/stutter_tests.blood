@@ -53,4 +53,11 @@ test "whips, people who are followed, things that are tracked and moves round on
     round.arm = .Some(v3(0.0, 1.5, 0.0))
     for i in 0..4 { round.mark(2.0 * i.to_f64(), heading(60.0 * i.to_f64(), 0.0).scale(3.0).add(v3(0.0, 1.5, 0.0)), v3(0.0, 1.5, 0.0)) }
     assert stutter_notes(round, 6.0, 24.0)?.len() == 0
+    // A car filmed from another one, a mark every two seconds, the camera coming round it.
+    let beside = Shot.on(.ArmCar)
+    for i in 0..5 {
+        let at = v3(0.0, 0.8, -26.0 * i.to_f64())
+        beside.mark(2.0 * i.to_f64(), at.add(v3(-1.4 + 0.6 * i.to_f64(), 0.6, 3.2)), at)
+    }
+    assert stutter_notes(beside, 8.0, 24.0)?.len() == 0
 }
