@@ -184,7 +184,7 @@ priv fn carried(base: [Six], start: f64, dt: f64, luck: Luck, step_m: f64, weigh
     let side: f64 = if luck.units[18] < 0.5 { 1.0 } else { -1.0 }
     let other: f64 = if luck.units[19] < 0.5 { 1.0 } else { -1.0 }
     let first = luck.entry * still.seconds
-    let walked = 2.0 * std.f64.floor(0.5 * luck.entry * steps_in(walk).to_f64()) + luck.units[22]
+    let feet = trodden(base, dt, luck, step_m, weight)
     let ran = 2.0 * std.f64.floor(0.5 * luck.entry * steps_in(run).to_f64())
     let steps: Vec<Six> = []
     let breath: Vec<Six> = []
@@ -198,9 +198,7 @@ priv fn carried(base: [Six], start: f64, dt: f64, luck: Luck, step_m: f64, weigh
         let under_way = off * off * (3.0 - 2.0 * off)
         let u = std.f64.clamp((v - 1.75) / 0.7, 0.0, 1.0)
         let running = u * u * (3.0 - 2.0 * u)
-        // Each step takes as long, against its neighbours, as it did in the recording that leads.
-        let hz = cadence_of(speed[i], step_m, weight)
-        walked += dt * hz * (if running < 0.5 { haste(walk, walked) } else { haste(run, walked + ran) })
+        let walked = feet[i]
         let a = footfall(walk, walked)
         let b = footfall(run, walked + ran)
         // The share of the walk's nod and bob that is not the footfall itself stays.
@@ -235,6 +233,49 @@ priv fn carried(base: [Six], start: f64, dt: f64, luck: Luck, step_m: f64, weigh
         tremor.push(faced(mirrored(fast, other), c, s))
     }
     Layers { breath: move breath, steps: move steps, response: Vec.filled(n, Six {}), tremor: move tremor }
+}
+
+/// Footfalls counted at every reading: a whole number is a foot taking the weight. Each step takes as long,
+/// against its neighbours, as it did in the recording that leads.
+priv fn trodden(base: [Six], dt: f64, luck: Luck, step_m: f64, weight: Weight) -> Vec<f64> {
+    let speed = lowpass([std.f64.hypot(q.v[0], q.v[1]) for q in slope(base, dt)], dt, 0.098)
+    let pace = lowpass(speed, dt, 0.40)
+    let walk = walking_tape()
+    let run = running_tape()
+    let walked = 2.0 * std.f64.floor(0.5 * luck.entry * steps_in(walk).to_f64()) + luck.units[22]
+    let ran = 2.0 * std.f64.floor(0.5 * luck.entry * steps_in(run).to_f64())
+    let out: Vec<f64> = []
+    for i in 0..base.len() {
+        let u = std.f64.clamp((pace[i] - 1.75) / 0.7, 0.0, 1.0)
+        walked += dt * cadence_of(speed[i], step_m, weight) * (if u * u * (3.0 - 2.0 * u) < 0.5 { haste(walk, walked) } else { haste(run, walked + ran) })
+        out.push(walked)
+    }
+    out
+}
+
+/// When somebody on foot takes the weight on a foot, and whether it is the left one. Read from the same count
+/// as the shake, so whatever is drawn or heard falls together with it.
+priv fn treads(base: [Six], start: f64, dt: f64, support: Support, o: Operator) -> Vec<(f64, bool)> {
+    let usual = usual_kg(support)
+    let weight = Weight.of(o.kg ?? usual, usual, reach_of(support))
+    if floats(support) { weight.short = true }
+    let luck = Luck.new(o.seed, 160)
+    let count = trodden(base, dt, luck, o.step_m, weight)
+    let vel = slope(base, dt)
+    let far: f64 = 0.0
+    for q in vel { far += std.f64.hypot(q.v[0], q.v[1]) * dt }
+    // In the recordings the walker sways to the right on the even steps and the runner to the left; a seed can swap them.
+    let runs = far / std.f64.max(base.len().to_f64() * dt, 0.1) > 2.1
+    let even_is_left = runs == (luck.units[18] < 0.5)
+    let out: Vec<(f64, bool)> = []
+    for i in 1..count.len() {
+        let whole = std.f64.floor(count[i])
+        if whole <= count[i - 1] { continue }
+        let u = (whole - count[i - 1]) / (count[i] - count[i - 1])
+        let even = 2.0 * std.f64.floor(0.5 * whole) == whole
+        out.push((start + (i.to_f64() - 1.0 + u) * dt, even == even_is_left))
+    }
+    out
 }
 
 /// Left for right.

@@ -1,5 +1,5 @@
 /// Real cameras in real hands: how far each one strayed from the path it was meant to take, in millimetres
-/// and degrees. Made by tools/recordings.py. Sources and licences: docs/recordings.md.
+/// and degrees. Sources and licences: docs/recordings.md.
 /// Walking and running: TUM-VIE by S. Klenk, J. Chui, N. Demmel and D. Cremers, CC BY 4.0, changed. Standing:
 /// Camera Shakify by Ian Hubert and Nathan Vegdahl, CC0.
 namespace bloodgrip

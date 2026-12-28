@@ -98,7 +98,7 @@ A new shot has a 35 mm lens on 36 mm film at f/4: `shot.mm`, `shot.gate_mm`, `sh
 
 ## Show the gear
 
-For a shot from behind the scenes, `gear.blood` draws what carries a take: the operator, the Steadicam, the car, the crane, the drone, the dolly or the tripod, and the camera with its red lamp. It is never in the picture unless you draw it. The operator's feet land on the steps you feel in the shake, and the car's wheels turn with the way it drives.
+For a shot from behind the scenes, `gear.blood` draws what carries a take: the operator, the Steadicam, the car, the crane, the drone, the dolly or the tripod, and the camera with its red lamp. It is never in the picture unless you draw it. The operator walks, runs and takes stairs like a person, and each foot lands on a step you feel in the shake. The car's wheels turn with the way it drives.
 
 ```blood
 let gear = bloodgrip.Gear.build(mut geometry)?
@@ -107,6 +107,8 @@ gear.draw(mut stage.scene3d, take, t, t + stage.shutter_s.to_f64()) { p => 0.0 }
 
 Film it with a second take. In a shot that changes hands, each one stands where it gave the camera away. Never draw a take's gear in its own picture: the camera is inside it. To step out of the lens in the middle of a shot, use `draw_some` and leave out whoever has the camera until the view is half a metre away: `gear.draw_some(mut stage.scene3d, take, t, t1, ground) { k => k != has }`, counting from 0 in the order they get it. Move aside first and back second, so the housing never crosses the picture.
 
+- **The ground:** give the real height of every step of a staircase, not a slope. The feet look for the treads.
+- **People:** one picture shows up to six.
 - **Footsteps for the sound:** `take.footsteps()` lists every one, with `at_s`, `left` and `running`. Put the sound of a shoe there and it lands on the shake.
 - **More cars:** `gear.draw_car(mut stage.scene3d, open, close, bloodgrip.Traffic { tint: bloodshot.V3 { x: 0.4, y: 0.4, z: 0.4 }, from_m: a, to_m: b })` draws one that is not the camera car. `open` and `close` are where it stands when the shutter opens and closes, `from_m` and `to_m` how far it has driven by then, which turns the wheels. `lit: false` is a parked one.
 

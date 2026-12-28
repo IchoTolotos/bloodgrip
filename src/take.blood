@@ -192,6 +192,16 @@ priv fn legs_of(s: Shot, from_s: f64, to_s: f64) -> Vec<Leg> {
 }
 pub fn Take.held_by(t: Take, seconds: f64) -> Support { holder(t.shot, seconds) }
 
+/// Every step of whoever carries it on this stretch.
+pub fn Take.treads(t: Take, l: Leg) -> Vec<(f64, bool)> {
+    let last = t.plan.len() - 1
+    let a = std.num.min<u64>(last, std.f64.max(0.0, (l.from_s - t.start_s - 0.5 * l.in_s - LEAD_S) * RATE).to_u64())
+    let b = std.num.min<u64>(last, std.f64.max(0.0, (l.to_s - t.start_s + 0.5 * l.out_s + 1.0) * RATE).to_u64())
+    let whole = t.shot.passes.len() == 0
+    let from = if whole { 0 } else { a }
+    treads(t.plan[from..(if whole { last } else { b }) + 1], t.start_s + from.to_f64() / RATE, 1.0 / RATE, l.support, l.operator)
+}
+
 /// Seconds of the move before it takes over that a body has felt already, so it does not start from nothing.
 priv const LEAD_S: f64 = 2.0
 

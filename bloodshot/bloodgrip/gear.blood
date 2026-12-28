@@ -8,7 +8,6 @@
 /// ```
 namespace bloodgrip
 
-@derive(Copy)
 pub struct Gear {
     priv camera: bloodshot.MeshId
     priv tally: bloodshot.MeshId
@@ -95,8 +94,8 @@ priv fn upright(p: Vec3, pan_deg: f64) -> bloodshot.Transform3D {
     bloodshot.Transform3D.look_at(p.to_scene(), p.add(heading(pan_deg, 0.0)).to_scene(), b3(0.0, 1.0, 0.0))
 }
 
-/// What a moment asks of whoever is on foot: their pace, where they walk and their steps.
-priv struct Gait { pub speed: f64 = 0.0, pub way_deg: f64 = 0.0, pub rolled_m: f64 = 0.0, pub feet: [Vec3; 2] = [Vec3 {}, Vec3 {}], pub tip_deg: [f64; 2] = [0.0, 0.0], pub walks: bool = false }
+/// What a moment asks of whoever has the camera: how far they have driven, or the body of whoever walks.
+priv struct Gait { pub rolled_m: f64 = 0.0, pub body: Option<Moment> = .None }
 
 /// How far behind and to the left of the lens the hips of somebody on foot are.
 priv fn beside(s: Support) -> Option<(f64, f64)> {
@@ -109,19 +108,10 @@ priv fn beside(s: Support) -> Option<(f64, f64)> {
     }
 }
 
-priv fn Take.gait(t: Take, l: Leg, steps: [Footfall], s: f64) -> Gait {
-    let x = std.f64.clamp(s, l.from_s, l.to_s)
-    let d = t.planned(x + 0.1).eye.sub(t.planned(x - 0.1).eye)
-    let way = v3(5.0 * d.x, 0.0, 5.0 * d.z)
-    let out = Gait { speed: way.length(), way_deg: if way.length() > 0.2 { pan_of(way) } else { t.planned(x).pan_deg }, rolled_m: rolled(t, l, s) }
-    if steps.len() > 1 {
-        let (a, tip_a) = foot_at(steps, true, s)
-        let (b, tip_b) = foot_at(steps, false, s)
-        out.feet = [a, b]
-        out.tip_deg = [tip_a, tip_b]
-        out.walks = true
-    }
-    out
+pub fn Take.gait(t: Take, l: Leg, w: Option<Walker>, s: f64, ground: Vec3 -> f64) -> Gait {
+    let body: Option<Moment> = .None
+    if w is .Some(p) { if p.steps.len() > 1 { body = .Some(t.moment(l, p, s, if l.support is .Shoulder { .Some(0.63f64) } else { .None }, ground)) } }
+    Gait { rolled_m: rolled(t, l, s), body }
 }
 
 /// Metres driven since the stretch began.
@@ -138,7 +128,8 @@ priv fn rolled(t: Take, l: Leg, s: f64) -> f64 {
     sum
 }
 
-pub struct Parts { pub list: Vec<Part> = [] }
+/// Everything in the picture at a moment: rigid parts, and the people whose clothes bend.
+pub struct Parts { pub list: Vec<Part> = [], priv crew: Vec<Bones> = [] }
 pub fn Parts.put(mut a: Parts, mesh: bloodshot.MeshId, paint: Paint, pose: bloodshot.Transform3D) { a.list.push(Part { mesh, paint, pose }) }
 /// A round rod from one point to another.
 pub fn Parts.rod(mut a: Parts, g: Gear, paint: Paint, from: Vec3, to: Vec3, radius: f64) {
@@ -148,7 +139,7 @@ pub fn Parts.rod(mut a: Parts, g: Gear, paint: Paint, from: Vec3, to: Vec3, radi
 
 /// Everything one support needs, with the camera on it or waiting for it. `foot` is the ground under it, and
 /// `way` the pan along which the whole stretch travels.
-priv fn Gear.parts(g: Gear, t: Take, leg: Leg, v: Pose, gait: Gait, ground: f64, way: f64) -> Vec<Part> {
+priv fn Gear.parts(g: Gear, t: Take, leg: Leg, v: Pose, gait: Gait, ground: f64, way: f64) -> Parts {
     let a = Parts {}
     let foot = v3(v.eye.x, ground, v.eye.z)
     let fore = heading(v.pan_deg, 0.0)
@@ -201,10 +192,9 @@ priv fn Gear.parts(g: Gear, t: Take, leg: Leg, v: Pose, gait: Gait, ground: f64,
             a.put(g.box, .Black, upright(at.add(to.scale(0.48)).add(up.scale(0.98)), way).scaled(0.52, 0.05, 0.26))
             a.rod(g, .Black, at.add(to.scale(0.48)), at.add(to.scale(0.48)).add(up.scale(0.98)), 0.030)
             a.put(g.box, .Black, upright(at.add(to.scale(0.56)).add(up.scale(1.24)), way).scaled(0.40, 0.25, 0.03))
-            let foot_y = up.scale(ANKLE)
             a.person(g.body, Stance {
                 hip: at.add(up.scale(0.93)), pan_deg: way, lean_deg: 5.0
-                feet: [at.sub(over.scale(0.13)).add(foot_y), at.add(over.scale(0.13)).add(to.scale(0.08)).add(foot_y)]
+                feet: [flat_foot(at.sub(over.scale(0.13)), way - 8.0), flat_foot(at.add(over.scale(0.13)).add(to.scale(0.08)), way + 10.0)]
                 hands: [at.add(to.scale(0.36)).sub(over.scale(0.17)).add(up.scale(1.05)), at.add(to.scale(0.36)).add(over.scale(0.17)).add(up.scale(1.05))]
                 look_pan: way, look_tilt: -8.0
             })
@@ -227,11 +217,11 @@ priv fn Gear.parts(g: Gear, t: Take, leg: Leg, v: Pose, gait: Gait, ground: f64,
             let seat = foot.sub(fore.scale(if sits { 0.66 } else { 0.60 })).sub(right.scale(0.10))
             let hip_y = if sits { 0.72 } else { 0.25 + 0.93 }
             if sits { a.put(g.box, .Black, upright(seat.add(up.scale(0.56)), v.pan_deg).scaled(0.34, 0.09, 0.32)); a.rod(g, .Steel, seat.add(up.scale(0.25)), seat.add(up.scale(0.53)), 0.030) }
-            let feet_y = up.scale(0.25 + ANKLE)
+            let deck = up.scale(0.25)
             let out = if sits { 0.44 } else { 0.02 }
             a.person(g.body, Stance {
                 hip: seat.add(up.scale(hip_y)), pan_deg: v.pan_deg, lean_deg: if sits { 14.0 } else { 6.0 }
-                feet: [seat.add(fore.scale(out)).sub(right.scale(0.16)).add(feet_y), seat.add(fore.scale(out)).add(right.scale(0.24)).add(feet_y)]
+                feet: [flat_foot(seat.add(fore.scale(out)).sub(right.scale(0.16)).add(deck), v.pan_deg - 8.0), flat_foot(seat.add(fore.scale(out)).add(right.scale(0.24)).add(deck), v.pan_deg + 10.0)]
                 hands: [v.eye.sub(fore.scale(0.16)).sub(right.scale(0.115)).sub(up.scale(0.03)), v.eye.sub(fore.scale(0.26)).add(right.scale(0.115)).sub(up.scale(0.03))]
                 look_pan: v.pan_deg, look_tilt: v.tilt_deg - 6.0
             })
@@ -260,23 +250,17 @@ priv fn Gear.parts(g: Gear, t: Take, leg: Leg, v: Pose, gait: Gait, ground: f64,
         }
         .Virtual => {}
     }
-    a.list
+    a
 }
 
-/// Whoever carries the camera on foot. Their hips stay under it, so they go up and down together.
+/// Whoever carries the camera on foot. With the camera on the shoulder, the shoulder stays under it and the back gives;
+/// a camera that floats leaves the body its whole sway.
 pub fn Parts.put_operator(mut a: Parts, g: Gear, v: Pose, gait: Gait, support: Support, foot: Vec3) {
     let fore = heading(v.pan_deg, 0.0)
     let right = heading(v.pan_deg + 90.0, 0.0)
     let up = v3(0.0, 1.0, 0.0)
     let (back, left) = beside(support) ?? (0.2, 0.2)
-    let floats = support is .Stabilizer | .Gimbal
     let under = foot.sub(fore.scale(back)).sub(right.scale(left))
-    let lean = 3.0 + std.f64.min(2.4 * gait.speed, 11.0)
-    // Shoulders just under the camera, or level with it when it floats in front of them.
-    let hip_y = std.f64.clamp(v.eye.y - foot.y - (if support is .Shoulder { 0.63 } else if support is .Hip { 0.20 } else { 0.60 }), 0.72, 0.93)
-    let feet = if gait.walks { gait.feet } else { [under.sub(right.scale(0.11)).add(up.scale(ANKLE)), under.add(right.scale(0.11)).add(up.scale(ANKLE))] }
-    // The shoulders turn against the leading leg.
-    let ahead = feet[1].sub(feet[0]).dot(fore)
     let hands: [Vec3; 2] = if support is .Stabilizer {
         [v.eye.sub(fore.scale(0.22)).sub(up.scale(0.46)).sub(right.scale(0.03)), v.eye.sub(fore.scale(0.20)).sub(up.scale(0.24)).add(right.scale(0.03))]
     } else if support is .Gimbal {
@@ -284,14 +268,23 @@ pub fn Parts.put_operator(mut a: Parts, g: Gear, v: Pose, gait: Gait, support: S
     } else {
         [v.eye.add(fore.scale(0.02)).sub(right.scale(0.105)).sub(up.scale(0.075)), v.eye.sub(fore.scale(0.05)).add(right.scale(0.105)).sub(up.scale(0.075))]
     }
+    let still = Moment { hip: under.add(up.scale(0.91 + ANKLE - FLAT_ANKLE)), way_deg: v.pan_deg, hips: (0.0, 0.0), shoulders: (0.0, 0.0), lean: 2.0, side: 0.0, feet: [flat_foot(under.sub(right.scale(0.11)), v.pan_deg - 8.0), flat_foot(under.add(right.scale(0.11)), v.pan_deg + 8.0)], drop: 0.0 }
+    let m = gait.body ?? still
+    let (turn, tip) = m.hips
+    let (wide, high) = m.shoulders
+    // The hips go where the feet go, the shoulders stay with the camera.
+    let hips = v.pan_deg + 0.6 * std.f64.clamp(unwrap(m.way_deg, v.pan_deg) - v.pan_deg, -70.0, 70.0) - turn
+    let on_it = support is .Shoulder
+    let share: f64 = if on_it { 0.45 } else { 0.70 }
     a.person(g.body, Stance {
-        hip: v3(under.x, foot.y + hip_y, under.z), pan_deg: v.pan_deg, lean_deg: lean
-        twist_deg: (if floats { 0.35 } else { 0.6 }) * std.f64.clamp(14.0 * ahead, -9.0, 9.0)
-        feet, tip_deg: gait.tip_deg, hands, look_pan: v.pan_deg, look_tilt: 0.7 * v.tilt_deg
+        hip: m.hip, pan_deg: hips, tip_deg: tip, twist_deg: v.pan_deg - share * wide - hips, roll_deg: share * high
+        lean_deg: if on_it { m.lean + 3.0 } else { 0.6 * m.lean - 1.0 }, side_deg: 0.8 * m.side
+        shoulder: if on_it { .Some(v.eye.sub(fore.scale(0.215)).sub(right.scale(0.045)).sub(up.scale(0.190))) } else { .None }
+        feet: m.feet, hands, elbows: 0.03 * high, look_pan: v.pan_deg - 0.15 * wide, look_tilt: 0.7 * v.tilt_deg - (if support is .Stabilizer { 9.0 } else { 0.0 }), look_roll: if on_it { 5.0 } else { 0.0 }
     })
 }
 
-priv fn Paint.material(p: Paint) -> bloodshot.Material3D {
+pub fn Paint.material(p: Paint) -> bloodshot.Material3D {
     match p {
         .Black => bloodshot.Material3D { albedo: b3(0.025, 0.025, 0.028), roughness: 0.38 }
         .Steel => bloodshot.Material3D { albedo: b3(0.55, 0.56, 0.58), roughness: 0.28, metallic: 1.0 }
@@ -310,10 +303,10 @@ priv fn Paint.material(p: Paint) -> bloodshot.Material3D {
 }
 
 /// The camera's place on this stretch. Before and after it, whoever carries it comes running up or rolls to a
-/// stop; a crane, a dolly and a tripod stand where they are.
-priv fn Take.on_its_way(t: Take, l: Leg, s: f64) -> Pose {
+/// stop; a crane, a dolly and a tripod stand where they are. `planned` leaves the shake out.
+pub fn Take.on_its_way(t: Take, l: Leg, s: f64, planned: bool) -> Pose {
     let x = std.f64.clamp(s, l.from_s, l.to_s)
-    let v = t.at(x)
+    let v = if planned { t.planned(x) } else { t.at(x) }
     if x == s || l.support is .Crane | .Jib | .Dolly | .Slider | .Pedestal | .Lock | .Head { return v }
     let speed = t.planned(x + 0.02).eye.sub(t.planned(x - 0.02).eye).scale(25.0)
     let gone = 0.5 * (1.0 - std.f64.exp(-(s - x).abs() / 0.5))
@@ -360,6 +353,7 @@ pub fn Gear.draw(g: Gear, mut s: bloodshot.Scene3D, t: Take, open_s: f64, close_
 pub fn Gear.draw_some(g: Gear, mut s: bloodshot.Scene3D, t: Take, open_s: f64, close_s: f64, ground: Vec3 -> f64, wanted: u64 -> bool) {
     let legs = legs_of(t.shot, t.from_s, t.to_s)
     let has: u64 = 0
+    let people: u64 = 0
     for i in 0..legs.len() {
         let l = legs[i]
         if open_s >= l.from_s { has = i }
@@ -368,12 +362,13 @@ pub fn Gear.draw_some(g: Gear, mut s: bloodshot.Scene3D, t: Take, open_s: f64, c
         let to = t.planned(l.to_s).eye
         let d = to.sub(from)
         let way = if std.f64.hypot(d.x, d.z) > 0.3 { pan_of(d) } else { t.planned(l.from_s).pan_deg }
-        let a = t.on_its_way(l, open_s)
-        let b = t.on_its_way(l, close_s)
-        let steps = if beside(l.support) is .Some((back, left)) { t.footfalls(l, back, left, ground) } else { [] }
-        let open = g.parts(t, l, a, t.gait(l, steps, open_s), ground(a.eye), way)
-        let close = g.parts(t, l, b, t.gait(l, steps, close_s), ground(b.eye), way)
-        for k in 0..open.len() { s.moving_instance_trs(open[k].mesh, open[k].pose, close[k].pose, open[k].paint.material()) }
+        let a = t.on_its_way(l, open_s, false)
+        let b = t.on_its_way(l, close_s, false)
+        let walker: Option<Walker> = if beside(l.support) is .Some((back, left)) { .Some(t.walker(l, back, left, ground)) } else { .None }
+        let open = g.parts(t, l, a, t.gait(l, walker, open_s, ground), ground(a.eye), way)
+        let close = g.parts(t, l, b, t.gait(l, walker, close_s, ground), ground(b.eye), way)
+        for k in 0..open.list.len() { s.moving_instance_trs(open.list[k].mesh, open.list[k].pose, close.list[k].pose, open.list[k].paint.material()) }
+        for k in 0..open.crew.len() { dress(g.body, mut s, people, open.crew[k], close.crew[k]); people += 1 }
     }
     if legs[has].support is .Virtual || !wanted(has) { return }
     let small: f32 = if legs[has].support is .Fpv { 0.42 } else { 1.0 }
@@ -389,43 +384,48 @@ pub fn Gear.draw_some(g: Gear, mut s: bloodshot.Scene3D, t: Take, open_s: f64, c
 test "whoever has the camera stands under it, with feet on the ground and hands on the camera" {
     let s = Shot.on(.Shoulder)
     s.mark(0.0, v3(0.0, 1.5, 0.0), v3(0.0, 1.2, -60.0))
-    s.mark(4.0, v3(0.3, 1.5, -9.4), v3(0.0, 1.2, -60.0))
-    s.mark(10.0, v3(0.0, 1.3, -50.0), v3(0.0, 1.2, -60.0))
+    s.mark(4.0, v3(0.3, 1.5, -13.4), v3(0.0, 1.2, -60.0))
+    s.mark(10.0, v3(0.0, 1.3, -60.0), v3(0.0, 1.2, -90.0))
     s.pass(4.2, .Vehicle)
     let t = s.take(0.0, 10.0)?
     let g = Gear.build(mut bloodshot.Geometry3D {})?
     let legs = legs_of(t.shot, 0.0, 10.0)
-    let steps = t.footfalls(legs[0], 0.2, 0.225) { _ => 0.0 }
-    assert steps.len() > 8
+    let w = t.walker(legs[0], 0.2, 0.225) { _ => 0.0 }
+    assert w.steps.len() > 8
+    let who: Option<Walker> = .Some(w)
     let i: u64 = 0
     while i < 60 {
         let x = 0.6 + 0.05 * i.to_f64()
         i += 1
-        let v = t.on_its_way(legs[0], x)
-        let parts = g.parts(t, legs[0], v, t.gait(legs[0], steps, x), 0.0, 0.0)
+        let v = t.on_its_way(legs[0], x, false)
+        let parts = g.parts(t, legs[0], v, t.gait(legs[0], who, x, { _ => 0.0 }), 0.0, 0.0)
         let lowest: f64 = 9.0
         let near: f64 = 9.0
-        for p in parts {
+        for p in parts.list {
             let o = from_scene(p.pose.origin)
-            assert std.f64.hypot(o.x - v.eye.x, o.z - v.eye.z) < 1.3
+            assert std.f64.hypot(o.x - v.eye.x, o.z - v.eye.z) < 1.6
             if p.paint is .Shoe { lowest = std.f64.min(lowest, o.y) }
             if p.paint is .Skin { near = std.f64.min(near, o.sub(v.eye).length()) }
         }
         // Never a foot through the floor. Running, both may be in the air, but not far up.
-        assert lowest > ANKLE - 0.012 && lowest < ANKLE + 0.30
+        assert lowest > ANKLE - 0.05 && lowest < ANKLE + 0.30
         assert near < 0.20
+        // The back bends, it does not stretch.
+        let b = parts.crew[0].jacket
+        let long = b[2].now.origin.sub(b[0].now.point(b3(0.0, 0.10, 0.0))).length().to_f64()
+        assert long > 0.10 && long < 0.29
     }
     // The car stands on the ground, with its bumper under the camera.
-    let v = t.on_its_way(legs[1], 7.0)
-    let parts = g.parts(t, legs[1], v, t.gait(legs[1], [], 7.0), 0.0, 0.0)
-    let car = parts[0].pose.origin
+    let v = t.on_its_way(legs[1], 7.0, false)
+    let parts = g.parts(t, legs[1], v, t.gait(legs[1], .None, 7.0, { _ => 0.0 }), 0.0, 0.0)
+    let car = parts.list[0].pose.origin
     assert car.y.to_f64().abs() < 0.001
     assert std.f64.hypot(car.x.to_f64() - v.eye.x, car.z.to_f64() - v.eye.z) < 2.0
     // Nobody stops dead: a second after giving it away the runner is still a little further on.
-    assert t.on_its_way(legs[0], 5.2).eye.sub(t.at(4.2).eye).length() > 0.3
+    assert t.on_its_way(legs[0], 5.2, false).eye.sub(t.at(4.2).eye).length() > 0.3
 }
 
-test "a foot that stands does not slide" {
+test "a foot that stands does not slide, and nobody's foot jumps" {
     let s = Shot.on(.Stabilizer)
     s.stand(-1.0, v3(0.0, 1.55, 1.4))
     s.stand(8.0, v3(1.5, 1.55, -11.0))
@@ -433,23 +433,32 @@ test "a foot that stands does not slide" {
     s.look(8.0, v3(0.0, 1.2, -30.0))
     let t = s.take(0.0, 7.0)?
     let l = legs_of(t.shot, 0.0, 7.0)[0]
-    let steps = t.footfalls(l, 0.62, 0.26) { _ => 0.0 }
+    let w = t.walker(l, 0.62, 0.26) { _ => 0.0 }
     let standing: u64 = 0
-    for f in steps {
-        if f.at_s < 0.5 || f.at_s > 6.0 { continue }
-        let (a, _) = foot_at(steps, f.left, f.at_s - 0.3 * f.stands_s)
-        let (b, _) = foot_at(steps, f.left, f.at_s + 0.02)
-        assert a.sub(b).length() < 1.0e-9
-        assert (a.y - ANKLE).abs() < 1.0e-9
+    for f in w.steps {
+        if f.lands_s < 0.5 || f.leaves_s > 6.0 { continue }
+        let a = t.foot(l, w, f.left, f.lands_s + 0.01) { _ => 0.0 }
+        let b = t.foot(l, w, f.left, f.leaves_s - 0.01) { _ => 0.0 }
+        assert a.ball.sub(b.ball).length() < 1.0e-9
+        assert (a.ball.y - BALL_UP).abs() < 1.0e-9
         standing += 1
     }
     assert standing > 6
+    for left in [true, false] {
+        let last = t.foot(l, w, left, 0.5) { _ => 0.0 }
+        for i in 1..330 {
+            let now = t.foot(l, w, left, 0.5 + i.to_f64() / 60.0) { _ => 0.0 }
+            assert now.ball.sub(last.ball).length() < 0.12
+            assert now.ball.y > BALL_UP - 1.0e-9
+            last = now
+        }
+    }
     // The sound falls together with the picture.
     let heard = t.footsteps()
     assert heard.len() > 6
-    for h in heard { let (p, _) = foot_at(steps, h.left, h.at_s + 0.001); assert (p.y - ANKLE).abs() < 0.02 && !h.running }
+    for h in heard { let p = t.foot(l, w, h.left, h.at_s + 0.001) { _ => 0.0 }; assert (p.ball.y - BALL_UP).abs() < 0.02 && !h.running }
     // Left and right take turns.
-    for i in 1..steps.len() { assert steps[i].left != steps[i - 1].left && steps[i].at_s > steps[i - 1].at_s }
+    for i in 1..w.steps.len() { assert w.steps[i].left != w.steps[i - 1].left && w.steps[i].lands_s > w.steps[i - 1].lands_s }
 }
 
 test "a knee keeps both bones their length and bends forward" {

@@ -12,7 +12,7 @@ priv struct Tape {
     pub readings: Vec<Six>
 }
 
-/// Two characters for each of the six channels, from `-size` to `size`: the inverse of tools/recordings.py.
+/// Two characters for each of the six channels, from `-size` to `size`: `%` is the lowest, and `\` and `` ` `` are left out.
 priv fn tape_of(seconds: f64, size: [f64], feet: [f64], rows: [str]) -> Tape {
     let digit: fn(u8) -> f64 = { b => (b.to_u64() - 37 - (if b > 92 { 1 } else { 0 }) - (if b > 96 { 1 } else { 0 })).to_f64() }
     let readings: Vec<Six> = []

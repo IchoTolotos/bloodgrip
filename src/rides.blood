@@ -1,5 +1,5 @@
 /// A real car and a real drone: how far each strayed from a steady ride, in millimetres and degrees.
-/// Made by tools/rides.py. Sources and licences: docs/recordings.md.
+/// Sources and licences: docs/recordings.md.
 /// The street: comma2k19, Copyright (c) 2018 comma.ai, MIT licence, changed. The hover: Turbulence Dataset
 /// (Zenodo 17988010), CC BY 4.0, changed.
 ///
