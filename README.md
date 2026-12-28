@@ -248,6 +248,12 @@ A hall and a street. Inside: `take=shoulder`, `run`, `steadicam`, `gimbal`, `dol
 ./scripts/bloodshot test src/examples/studies/bloodgrip
 ```
 
+## Issues and pull requests
+
+Both are welcome. If a move looks wrong, [open an issue](https://github.com/IchoTolotos/bloodgrip/issues) with the shot's code, its report and, if you can, a short clip. For a pull request, run the tests above first.
+
+We use BloodGrip for our own films, so it also gets better with whatever we run into there.
+
 ## Where the numbers come from
 
 The checker and the give of the shoulder and the hip come from a Blender camera kit made for a film. They match it to eight decimals, and the reference numbers are checked in. The shake comes from [real recordings](docs/recordings.md), and the tests hold it to their size, speed and irregularity. Cars, drones, gimbals and the Steadicam are [measured against real ones](docs/recordings.md) too. The dolly, slider, pedestal, jib and crane are tuned by eye. The limits are rehearsal limits for believable moves, not manufacturers' figures.
