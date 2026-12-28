@@ -51,7 +51,7 @@ Then use it for the camera in my film: a shoulder camera follows her down the st
 
 If you work on Bloodshot itself, move the folder out before you run `./scripts/bloodshot check`: it counts public functions no film calls, and BloodGrip brings some.
 
-Made for Blood 0.0.23. Tested with Bloodshot `b5452c9` (28 December 2026) on a Mac.
+Made for Blood 0.0.23. Tested with Bloodshot `aeab5ed` (28 December 2026) on a Mac.
 
 ## Your first shot
 
