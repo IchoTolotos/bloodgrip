@@ -13,6 +13,8 @@ pub struct Report {
     pub findings: Vec<Finding>
     /// Made by BloodGrip on a support, rather than handed in.
     priv held: bool
+    /// How many cuts were checked, for an edit.
+    priv cuts: Option<u64> = .None
 }
 
 priv fn in_order(mut x: Vec<Finding>) {
@@ -226,7 +228,7 @@ priv const MANY: u64 = 5
 /// One line for each trouble, worst part first, with what to do about it.
 pub fn Report.text(r: Report) -> str {
     let look = r.count(.Look)
-    let out = "${r.name} ${fixed(r.from_s, 2)} to ${sec(r.to_s)} at ${fixed(r.fps, 0)} fps. Fastest ${fixed(r.peak_speed, 2)} m/s, ${fixed(r.peak_turn, 1)}°/s. ${r.headline()}"
+    let out = if r.cuts is .Some(n) { "${r.name} ${fixed(r.from_s, 2)} to ${sec(r.to_s)}, ${plural(n, "cut")}.${if look == 0 { " They all join." } else { "" }}" } else { "${r.name} ${fixed(r.from_s, 2)} to ${sec(r.to_s)} at ${fixed(r.fps, 0)} fps. Fastest ${fixed(r.peak_speed, 2)} m/s, ${fixed(r.peak_turn, 1)}°/s. ${r.headline()}" }
     if look > 0 { out.push(" ${plural(look, "moment")} to look at.") }
     out.push("\n")
     let told: Set<u64> = Set.new()
