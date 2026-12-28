@@ -48,7 +48,7 @@ cd /path/to/bloodshot
 
 This adds one folder, `src/examples/studies/bloodgrip`, with the library and its rehearsal film. Nothing else in the checkout changes. Run it again to update; it never replaces a file you have edited. Then rebuild the films that use BloodGrip, because Bloodshot does not notice.
 
-Made for Blood 0.0.23. Tested with Bloodshot `476b3f0` on a Mac.
+Made for Blood 0.0.23. Tested with Bloodshot `e5b9d61` (28 December 2026) on a Mac.
 
 **Give your agent [skills/bloodgrip/SKILL.md](skills/bloodgrip/SKILL.md).** Your own films can call `bloodgrip.` without an import. [examples/first_shot.blood](examples/first_shot.blood) is a complete one to start from: a shoulder camera trails somebody round a corner, then a crane watches them leave.
 
