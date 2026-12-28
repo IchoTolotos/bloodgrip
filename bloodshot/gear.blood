@@ -148,6 +148,12 @@ pub fn Parts.rod(mut a: Parts, g: Gear, paint: Paint, from: Vec3, to: Vec3, radi
     a.put(g.rod, paint, bloodshot.Transform3D.align_y(from.to_scene(), d.to_scene()).scaled(radius.to_f32(), d.length().to_f32(), radius.to_f32()))
 }
 
+/// The floor a rig is held above. A post that is turned over or swings feels a kerb as a slope, like the body does.
+priv fn Take.level(t: Take, l: Leg, w: Option<Walker>, s: f64, eye: Vec3, ground: Vec3 -> f64) -> f64 {
+    if l.support is .Trinity | .LowStabilizer { if w is .Some(who) { return t.floor(l, s, who, ground) } }
+    ground(eye)
+}
+
 /// Everything one support needs, with the camera on it or waiting for it. `foot` is the ground under it, and
 /// `way` the pan along which the whole stretch travels.
 priv fn Gear.parts(g: Gear, t: Take, leg: Leg, v: Pose, gait: Gait, ground: f64, way: f64) -> Parts {
@@ -483,8 +489,8 @@ pub fn Gear.draw_some(g: Gear, mut s: bloodshot.Scene3D, t: Take, open_s: f64, c
         let a = t.on_its_way(l, open_s, false)
         let b = t.on_its_way(l, close_s, false)
         let walker: Option<Walker> = if beside(l.support) is .Some(by) { .Some(t.walker(l, by, ground)) } else { .None }
-        let open = g.parts(t, l, a, t.gait(l, walker, open_s, ground), ground(a.eye), way)
-        let close = g.parts(t, l, b, t.gait(l, walker, close_s, ground), ground(b.eye), way)
+        let open = g.parts(t, l, a, t.gait(l, walker, open_s, ground), t.level(l, walker, open_s, a.eye, ground), way)
+        let close = g.parts(t, l, b, t.gait(l, walker, close_s, ground), t.level(l, walker, close_s, b.eye, ground), way)
         for k in 0..open.list.len() { s.moving_instance_trs(open.list[k].mesh, open.list[k].pose, close.list[k].pose, open.list[k].paint.material()) }
         for k in 0..open.crew.len() { dress(g.body, mut s, people, open.crew[k], close.crew[k]); people += 1 }
     }
