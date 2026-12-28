@@ -94,15 +94,17 @@ pub fn Shot.lens(mut s: Shot, lenses: Lenses, mm: f64) {
 priv fn length_text(mm: f64) -> str { fixed(mm, if (mm - std.f64.round(mm)).abs() < 0.05 { 0 } else { 1 }) }
 
 /// What the lens is asked for and cannot do.
-priv fn lens_troubles(s: Shot, from_s: f64) -> Vec<Finding> {
+priv fn lens_troubles(t: Take) -> Vec<Finding> {
     let out: Vec<Finding> = []
+    let s = t.shot
+    let from_s = t.from_s
     let .Some(set) = s.lenses else { return out }
     let all = set.lengths()
     let asked: Vec<(f64, f64)> = [(from_s, s.mm)]
     let zooms = false
     for z in s.zooms {
-        if set is .Zoom { asked.push((z.from_s, z.mm)); continue }
-        if zooms || (z.mm - s.mm).abs() < 0.05 { continue }
+        if set is .Zoom { asked.push(if z.keeps.is_some() { (z.to_s, t.planned(z.to_s).mm) } else { (z.from_s, z.mm) }); continue }
+        if zooms || (z.keeps.is_none() && (z.mm - s.mm).abs() < 0.05) { continue }
         zooms = true
         out.push(Finding { level: .Look, rule: "lens.zoom", at_s: z.from_s, from_s: z.from_s, to_s: z.to_s, note: "A lens from this set cannot zoom. Use .Zoom, or cut to another length." })
     }

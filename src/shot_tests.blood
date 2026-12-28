@@ -355,3 +355,44 @@ test "a thin wall is found even with no margin and a fast camera" {
     let t = s.take(0.0, 3.0)?
     for z in [3.0f64, 0.07, -7.31] { assert t.touches([Solid { centre: v3(0.0, 1.5, z), half: v3(2.0, 1.5, 0.01) }], 0.0).len() == 1 }
 }
+
+/// Height of a post at `at`, in the picture.
+priv fn tall_in(t: Take, s: f64, at: Vec3) -> f64 { (t.frame(s, at.add(v3(0.0, 0.5, 0.0)), 1.78) ?? Vec3 {}).y - (t.frame(s, at.sub(v3(0.0, 0.5, 0.0)), 1.78) ?? Vec3 {}).y }
+
+test "keep_size holds somebody's size within one per cent, in and out, while the background changes" {
+    let who = v3(0.0, 1.5, 0.0)
+    for (from, to) in [(6.0f64, 2.0f64), (2.0, 6.0), (9.0, 1.5)] { for support in [Support.Dolly, .Slider, .Virtual, .Stabilizer] {
+        let s = Shot.on(support)
+        s.mm = if from > to { 70.0 } else { 24.0 }
+        s.mark(0.5, v3(0.2, 1.5, from), who)
+        s.mark(8.5, v3(0.0, 1.5, to), who)
+        s.keep_size(0.5, 8.5, who)
+        let t = s.take(0.0, 9.0)?
+        let size = tall_in(t, 0.0, who)
+        // A body sways a centimetre or two, which no lens takes back.
+        let most: f64 = if support is .Stabilizer { 0.02 } else { 0.01 }
+        for i in 0..=90 { assert (tall_in(t, 0.1 * i.to_f64(), who) / size - 1.0).abs() < most }
+        // Ten metres behind, everything grows or shrinks by a lot.
+        let far = v3(0.0, 1.5, -10.0)
+        let change = tall_in(t, 9.0, far) / tall_in(t, 0.0, far)
+        assert if from > to { change < 0.60 } else { change > 1.8 }
+        assert (t.at(9.0).mm / s.mm - to / from).abs() < 0.02
+        for f in t.check(24.0).findings { assert !f.rule.starts_with("lens.") }
+    } }
+}
+
+test "keep_size says when no lens can do it" {
+    let s = Shot.on(.Virtual)
+    s.mark(0.0, v3(0.0, 1.5, 8.0), v3(0.0, 1.5, -20.0))
+    s.mark(4.0, v3(0.0, 1.5, -1.0), v3(0.0, 1.5, -20.0))
+    s.keep_size(0.0, 4.0, v3(0.0, 1.5, 0.0))
+    let said = try { let _ = s.take(0.0, 4.0)?; "" } catch { Error { detail } => detail.clone() }
+    assert said.contains("keep_size would need a 4 mm lens")
+    let z = Shot.on(.Dolly)
+    z.lens(.Zoom, 60.0)
+    z.mark(0.0, v3(0.0, 1.5, 8.0), v3(0.0, 1.5, 0.0))
+    z.mark(12.0, v3(0.0, 1.5, 2.0), v3(0.0, 1.5, 0.0))
+    z.keep_size(0.0, 12.0, v3(0.0, 1.5, 0.0))
+    let lens = [f.note.clone() for f in z.take(0.0, 12.0)?.check(24.0).findings if f.rule.starts_with("lens.")]
+    assert lens == ["The zoom goes from 24 to 290 mm, not to 15."]
+}

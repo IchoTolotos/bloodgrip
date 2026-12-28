@@ -103,8 +103,7 @@ priv fn seen(eye: Vec3, pan: f64, tilt: f64, half: (f64, f64), p: Vec3) -> Vec3 
 
 /// Half the width and half the height of the view, a metre away.
 priv fn view_of_lens(s: Shot, aspect: f64) -> (f64, f64) {
-    // The lens it has once every zoom written so far is done.
-    let mm = if s.zooms.len() > 0 { s.zooms[s.zooms.len() - 1].mm } else { s.mm }
+    let mm = mm_after(s)
     (0.5 * s.gate_mm / mm, 0.5 * s.gate_mm / mm / aspect)
 }
 

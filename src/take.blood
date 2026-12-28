@@ -170,11 +170,12 @@ pub fn Shot.take(written: Shot, from_s: f64, to_s: f64) -> Take fails { Error } 
     let plan = poses_of(s, clock, eyes, aim)?
     let focus = focus_of(s, clock, eyes, plan, aim)?
     stands_still(s, clock, plan)?
+    let lens = lens_of(s, clock, plan)?
     let made = relayed(s, clock, plan)
     Take {
         from_s, to_s, support: s.support, gate_mm: s.gate_mm, stop: s.stop, lenses: s.lenses
         whips: [Stretch { from_s: w.from_s, to_s: w.to_s } for w in s.whips if !w.slow]
-        shot: s.clone(), start_s: start, plan: move plan, made: move made, focus: move focus, lens: lens_of(s, clock)
+        shot: s.clone(), start_s: start, plan: move plan, made: move made, focus: move focus, lens: move lens
     }
 }
 
@@ -360,18 +361,36 @@ priv fn focus_of(s: Shot, c: Clock, eyes: [Vec3], plan: [Six], aim: Aim) -> Vec<
     out
 }
 
-/// Focal length in millimetres, changing by even steps to the eye.
-priv fn lens_of(s: Shot, c: Clock) -> Vec<f64> {
+/// Focal length in millimetres, changing by even steps to the eye, or with the distance to what keeps its size.
+priv fn lens_of(s: Shot, c: Clock, plan: [Six]) -> Vec<f64> fails { Error } {
     let out: Vec<f64> = []
     for i in 0..c.count {
         let mm = std.f64.ln(s.mm)
         for z in s.zooms {
+            if z.keeps is .Some(point) {
+                if c.time(i) <= z.from_s { continue }
+                let first = depth_at(c, plan, z.from_s, point)
+                let now = depth_at(c, plan, std.f64.min(c.time(i), z.to_s), point)
+                if first < 0.05 || now < 0.05 { fail refuse("At ${sec(std.f64.min(c.time(i), z.to_s))} what should keep its size is level with the lens or behind it. Stop the camera earlier, or give keep_size a point further on.") }
+                mm += std.f64.ln(now / first)
+                continue
+            }
             let length = z.to_s - z.from_s
             mm += (std.f64.ln(z.mm) - mm) * push(c.time(i) - z.from_s, length, 0.35 * length, 0.35 * length)
         }
-        out.push(std.f64.exp(mm))
+        let long = std.f64.exp(mm)
+        if !(long >= 4.0 && long <= 2000.0) { fail refuse("At ${sec(c.time(i))} keep_size would need a ${fixed(long, 0)} mm lens. Use 4 to 2000 mm: start with another lens or make the move shorter.") }
+        out.push(long)
     }
     out
+}
+
+/// Metres from the lens to a point, along the way it looks.
+priv fn depth_at(c: Clock, plan: [Six], t: f64, point: Vec3) -> f64 {
+    let at = std.f64.clamp((t - c.start_s) * RATE, 0.0, (c.count - 1).to_f64())
+    let i = std.num.min<u64>(at.to_u64(), c.count - 2)
+    let v = read(plan, i, at - i.to_f64())
+    point.sub(eye_of(v)).dot(heading(v.v[3], v.v[4]))
 }
 
 /// Smooth reading between two samples, using the ones either side for the slope.

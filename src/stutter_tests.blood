@@ -11,11 +11,11 @@ priv fn panning(length_s: f64) -> Shot {
 }
 priv fn stutter_notes(s: Shot, to_s: f64, fps: f64) -> Vec<str> fails { Error } { [f.note.clone() for f in s.take(0.0, to_s)?.check(fps).findings if f.rule == "turn.stutter"] }
 
-test "a pan stutters at 24 when it is quick, not when it is slow, and less at 60" {
+test "a pan stutters at 24 when it is quick, not when it is slow, and never at 60" {
     assert stutter_notes(panning(3.0), 5.0, 24.0)?.len() == 1
     assert stutter_notes(panning(8.0), 10.0, 24.0)?.len() == 0
-    assert stutter_notes(panning(4.5), 6.5, 60.0)?.len() == 0
-    assert stutter_notes(panning(1.2), 3.2, 60.0)?.len() == 1
+    assert stutter_notes(panning(4.0), 6.0, 30.0)?.len() == 1
+    assert stutter_notes(panning(1.2), 3.2, 60.0)?.len() == 0
     // 45 degrees with a 35 are 0.8 of the picture, so the quickest part of three seconds passes in 2.4.
     let f = panning(3.0).take(0.0, 5.0)?.check(24.0)
     assert f.is_clean() && f.findings[0].value > 1.9 && f.findings[0].value < 2.6

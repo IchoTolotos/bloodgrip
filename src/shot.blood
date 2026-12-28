@@ -57,7 +57,7 @@ priv fn whip_end(w: Whip) -> f64 { w.to_s + w.landing.settle_s }
 @derive(Copy)
 priv struct Pull { pub from_s: f64, pub to_s: f64, pub point: Option<Vec3> }
 @derive(Copy)
-priv struct Zoom { pub from_s: f64, pub to_s: f64, pub mm: f64 }
+priv struct Zoom { pub from_s: f64, pub to_s: f64, pub mm: f64, pub keeps: Option<Vec3> = .None }
 
 /// The camera changes hands: who has it from now on, and how long both have a hand on it.
 pub struct Pass {
@@ -299,6 +299,22 @@ pub fn Shot.focus_on_aim(mut s: Shot, from_s: f64, to_s: f64) { s.pulls.push(Pul
 /// Change focal length.
 pub fn Shot.zoom(mut s: Shot, from_s: f64, to_s: f64, mm: f64) { s.zooms.push(Zoom { from_s, to_s, mm }) }
 
+/// The dolly zoom: while the camera comes closer or backs away, the lens follows so that whatever stands at
+/// `point` stays the same size and only the background grows or shrinks. Cover the whole move, from rest to rest.
+pub fn Shot.keep_size(mut s: Shot, from_s: f64, to_s: f64, point: Vec3) { s.zooms.push(Zoom { from_s, to_s, mm: s.mm, keeps: .Some(point) }) }
+
+/// The focal length once everything written so far is done.
+priv fn mm_after(s: Shot) -> f64 {
+    let mm = s.mm
+    for z in s.zooms {
+        let .Some(point) = z.keeps else { mm = z.mm; continue }
+        if s.eyes.len() == 0 { continue }
+        let path = course_of(s.eyes, s.ease, .Rest, .Rest)
+        mm *= course_at(path, z.to_s).sub(point).length() / std.f64.max(course_at(path, z.from_s).sub(point).length(), 0.01)
+    }
+    mm
+}
+
 priv fn refuse(detail: str) -> Error { Error { detail: detail.clone() } }
 priv fn sec(t: f64) -> str { "${fixed(t, 2)} s" }
 
@@ -364,6 +380,7 @@ priv fn validate(s: Shot, from_s: f64, to_s: f64) fails { Error } {
         }
     }
     for i in 0..s.pulls.len() { if !(s.pulls[i].point ?? Vec3 {}).is_finite() { fail refuse("Focus pull ${i + 1} needs a finite point.") } }
+    for z in s.zooms { if z.keeps is .Some(p) { if !p.is_finite() { fail refuse("keep_size needs a finite point.") } } }
     for i in 0..s.zooms.len() { if !(s.zooms[i].mm >= 4.0 && s.zooms[i].mm <= 2000.0) { fail refuse("Zoom ${i + 1}: use a focal length from 4 to 2000 mm.") } }
     if !(s.mm >= 4.0 && s.mm <= 2000.0) { fail refuse("Use a focal length from 4 to 2000 mm.") }
     if !(s.gate_mm >= 1.0 && s.gate_mm <= 200.0) { fail refuse("Use a film width from 1 to 200 mm. Full frame is 36.") }

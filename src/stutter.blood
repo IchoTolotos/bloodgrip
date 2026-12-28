@@ -23,9 +23,11 @@ priv fn sweeps(s: Shot, t: f64) -> bool {
     false
 }
 
-/// Where the background of a pan would stutter when shown at `fps`.
+/// Where the background of a pan would stutter when shown at `fps`. From 48 pictures a second on, motion looks
+/// smooth at any pace.
 priv fn stutters(t: Take, fps: f64) -> Vec<Finding> {
     let out: Vec<Finding> = []
+    if fps >= 47.0 { return out }
     let n = std.f64.floor((t.to_s - t.from_s) * fps).to_u64()
     let from: Option<f64> = .None
     let peak: f64 = 0.0
