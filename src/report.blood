@@ -85,6 +85,7 @@ pub fn Take.check(t: Take, fps: f64) -> Report {
         found.push(move g)
     }
     found.append_move(lens_troubles(t.shot, t.from_s))
+    for f in t.shot.notes { found.push(f.clone()) }
     if t.support is .Jib | .Crane { if t.shot.arm is .Some(pivot) {
         let keys = on_arm(t.shot.eyes, pivot)
         for i in 1..keys.len() {

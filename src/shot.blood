@@ -95,6 +95,8 @@ pub struct Shot {
     priv follows: Vec<Stretch> = []
     priv holds: Vec<f64> = []
     priv passes: Vec<Pass> = []
+    /// What came up while it was written, for the report.
+    priv notes: Vec<Finding> = []
 }
 
 pub fn Shot.on(support: Support) -> Shot { Shot { support } }
