@@ -135,7 +135,7 @@ shot.lens(.Classic, 32.0)
 | Set | For | Focal lengths | Film | Opens to | Lengths of the |
 |---|---|---|---|---|---|
 | `.Classic` | Drama, the all-round choice | 18, 25, 32, 40, 50, 75, 100 | Super 35 | 2 | [Cooke S4/i](https://cookeoptics.com/lens/s4-i-prime/) |
-| `.Fast` | Night, very shallow focus | 18, 25, 35, 50, 65, 85 | Super 35 | 1.3 | [Zeiss Super Speed MK III](https://whites.com/rental-equipment/camera/lenses/pl-prime/zeiss-mkiii-t13-super-speed-lens-set) |
+| `.Fast` | Night, very shallow focus | 18, 25, 35, 50, 65, 85 | Super 35 | 1.3 | [Zeiss Super Speed MK III](https://aimimage.com/product/rental/lenses/prime-lens/zeiss-superspeeds-lens-set/) |
 | `.Vintage` | Shallow focus with a wide view | 18, 24, 35, 55, 85 | Full frame | 1.3, below 30 mm 1.5 | [Canon K35](https://no-drama.co.uk/product/canon-k35s-extended-set-tls-2/) |
 | `.Large` | Big modern pictures, landscapes | 18, 25, 35, 47, 75, 125 | Large format | 1.8 | [ARRI Signature Primes](https://www.keslowcamera.com/gear/arri-signature-primes/) |
 | `.Scope` | Widescreen with oval blur | 32, 40, 50, 75, 100, 135 | Super 35, squeezed 2x | 2.3 | [Cooke Anamorphic/i](https://www.keslowcamera.com/gear/cooke-anamorphic-primes/) |
