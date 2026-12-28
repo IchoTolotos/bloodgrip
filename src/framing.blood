@@ -93,6 +93,20 @@ priv fn edges_of(p: Person, size: Size) -> (f64, f64) {
     }
 }
 
+priv const LADDER: [Size; 7] = [.ExtremeCloseUp, .CloseUp, .MediumCloseUp, .Medium, .Cowboy, .Full, .Wide]
+
+/// Where a picture that shows this many metres at the person stands among the sizes: 0 is an extreme close-up,
+/// 1 a close-up, 5 full, and halves lie between.
+priv fn rung_of(p: Person, metres: f64) -> f64 {
+    let at: Vec<f64> = []
+    for size in LADDER { let (top, bottom) = edges_of(p, size); at.push(std.f64.log2(top - bottom)) }
+    let x = std.f64.log2(std.f64.max(metres, 0.001))
+    if x <= at[0] { return x - at[0] }
+    for i in 1..LADDER.len() { if x < at[i] { return (i - 1).to_f64() + (x - at[i - 1]) / (at[i] - at[i - 1]) } }
+    6.0 + x - at[6]
+}
+priv fn size_at(rung: f64) -> Size { LADDER[std.f64.clamp(std.f64.round(rung), 0.0, 6.0).to_u64()] }
+
 /// Where a point falls in the picture of a camera that is not in a take yet. Right, up, and depth.
 priv fn seen(eye: Vec3, pan: f64, tilt: f64, half: (f64, f64), p: Vec3) -> Vec3 {
     let q = turned_by(pan, tilt, 0.0)

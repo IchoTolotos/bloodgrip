@@ -74,6 +74,34 @@ test "nearly the same picture twice jumps; going round or going in does not" {
     assert r.findings.len() == 0 && r.text().starts_with("edit 0.00 to 4.00 s, 1 cut. They all join.")
 }
 
+/// What a cut from a medium shot of Anna to this one finds.
+priv fn last(size: Size, round: f64, strict: bool) -> Vec<str> fails { Error } {
+    let e = Edit.new(16.0 / 9.0)
+    e.strict = strict
+    e.add(on_person(ANNA, .Medium, 10.0)?) { _ => [ANNA, BEN] }
+    e.add(on_person(ANNA, size, round)?) { _ => [ANNA, BEN] }
+    [f.rule.clone() for f in e.check().findings]
+}
+
+test "thirty degrees round somebody or a size skipped, and strictly both" {
+    // One size closer, and hardly round: too little of both.
+    for (size, round) in [(Size.MediumCloseUp, 24.0f64), (.MediumCloseUp, 35.0), (.Cowboy, 25.0), (.Medium, 36.0)] { assert last(size, round, false)? == ["cut.step"] }
+    for (size, round) in [(Size.CloseUp, 10.0f64), (.Full, 10.0), (.MediumCloseUp, 40.0), (.Medium, 42.0), (.Wide, 50.0)] { assert last(size, round, false)?.len() == 0 }
+    // Whoever wants both gets both.
+    for (size, round) in [(Size.CloseUp, 10.0f64), (.Medium, 42.0), (.MediumCloseUp, 45.0)] { assert last(size, round, true)? == ["cut.step"] }
+    assert last(.CloseUp, 45.0, true)?.len() == 0
+    // The answer of the other one is another matter.
+    let e = Edit.new(16.0 / 9.0)
+    e.strict = true
+    e.add(on_person(ANNA, .Medium, 30.0)?) { _ => [ANNA, BEN] }
+    e.add(on_person(BEN, .Medium, -30.0)?) { _ => [ANNA, BEN] }
+    assert e.check().findings.len() == 0
+    let e = Edit.new(16.0 / 9.0)
+    e.add(on_person(ANNA, .Medium, 10.0)?) { _ => [ANNA, BEN] }
+    e.add(on_person(ANNA, .MediumCloseUp, 35.0)?) { _ => [ANNA, BEN] }
+    assert e.check().text().contains("25° round person 1 and goes from .Medium to .MediumCloseUp. Go at least 30° round them or skip a size.")
+}
+
 priv fn view_from(x: f64) -> Shot { let s = Shot.on(.Lock); s.mark(0.0, v3(x, 1.6, 0.0), v3(x, 2.0, -40.0)); s }
 
 test "a landscape and its double jump too, with nobody in them" {

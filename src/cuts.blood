@@ -11,6 +11,10 @@ namespace bloodgrip
 /// Pictures a second the takes are read at, and how many either side of a cut say which way somebody goes.
 priv const READ_FPS: f64 = 24.0
 priv const NEARBY: u64 = 6
+/// Two pictures of the same person: this far round, or this far along the sizes. One size on is 1, one size
+/// skipped is 2; between them lies what a lens or a moving person takes away.
+priv const ROUND_DEG: f64 = 29.0
+priv const RUNGS: f64 = 1.4
 
 /// What a camera sees: its axes, and half the width and height of the view a metre away.
 @derive(Copy)
@@ -44,6 +48,8 @@ priv struct Clip { pub length_s: f64, pub first: Vec<Still>, pub last: Vec<Still
 /// Takes in the order they are shown.
 pub struct Edit {
     pub aspect: f64
+    /// Two pictures of the same person in a row need 30° or a skipped size. Strict asks for both.
+    pub strict: bool = false
     priv shots: Vec<Clip> = []
     priv line: Option<(u64, u64)> = .None
 }
@@ -81,6 +87,8 @@ priv struct Change {
     pub who: Option<u64> = .None
     pub shift: f64 = 0.0, pub round: f64 = 0.0, pub size: f64 = 0.0
     pub alike: bool = false
+    /// Where both pictures stand among the sizes.
+    pub from: f64 = 0.0, pub to: f64 = 0.0
 }
 
 priv fn change_at(a: Still, b: Still) -> Change {
@@ -104,6 +112,8 @@ priv fn change_at(a: Still, b: Still) -> Change {
         out.shift = std.f64.hypot(x.x - y.x, x.y - y.y)
         out.round = a.cam.eye.sub(p.eyes).angle_to(b.cam.eye.sub(q.eyes))
         out.size = std.f64.log2(before / after).abs()
+        out.from = rung_of(p, 2.0 * x.z * a.cam.half_h)
+        out.to = rung_of(q, 2.0 * y.z * b.cam.half_h)
     }
     let depth = std.f64.min(a.cam.focus_m, b.cam.focus_m)
     let near = turn < 15.0 && tip < 15.0 && wider < 0.30 && metres < std.f64.max(0.6, 0.22 * depth)
@@ -187,8 +197,11 @@ priv fn told_of(here: Finding, rule: str, value: f64, unit: str, note: str) -> F
     Finding { rule: rule.clone(), value, unit: unit.clone(), note: "${here.note}$note", level: here.level, at_s: here.at_s, from_s: here.from_s, to_s: here.to_s }
 }
 
+/// A size as it is written in a shot: `.Medium`.
+priv fn named(s: Size) -> str { let long = "$s"; long[4..long.len()].clone() }
+
 /// Everything that is off at one cut.
-priv fn cut_troubles(before: Clip, after: Clip, at_s: f64, number: u64) -> Vec<Finding> {
+priv fn cut_troubles(before: Clip, after: Clip, at_s: f64, number: u64, strict: bool) -> Vec<Finding> {
     let out: Vec<Finding> = []
     let a = before.last[before.last.len() - 1]
     let b = after.first[0]
@@ -200,6 +213,15 @@ priv fn cut_troubles(before: Clip, after: Clip, at_s: f64, number: u64) -> Vec<F
         } else {
             told_of(here, "cut.jump", c.turn, "°", "the camera hardly changes, so the picture seems to jump. Turn it by at least 30°, or show clearly more or less.")
         })
+    } else if c.who is .Some(i) {
+        let far = c.round >= ROUND_DEG
+        let skips = (c.from - c.to).abs() >= RUNGS
+        if stays(a, b, i) && !(if strict { far && skips } else { far || skips }) {
+            let from = named(size_at(c.from))
+            let to = named(size_at(c.to))
+            let sizes = if from == to { "stays at $from" } else { "goes from $from to $to" }
+            out.push(told_of(here, "cut.step", c.round, "°", "the camera goes ${std.f64.round(c.round).to_i64()}° round person ${i + 1} and $sizes. Go at least 30° round them ${if strict { "and" } else { "or" }} skip a size."))
+        }
     }
     let n = std.num.min<u64>(a.who.len(), b.who.len())
     for i in 0..n { for j in i + 1..n {
@@ -240,7 +262,7 @@ pub fn Edit.check(e: Edit) -> Report {
     let found: Vec<Finding> = []
     let at: f64 = 0.0
     for i in 0..e.shots.len() {
-        if i > 0 { found.append_move(cut_troubles(e.shots[i - 1], e.shots[i], at, i)) }
+        if i > 0 { found.append_move(cut_troubles(e.shots[i - 1], e.shots[i], at, i, e.strict)) }
         at += e.shots[i].length_s
     }
     Report { name: "edit", from_s: 0.0, to_s: at, fps: READ_FPS, peak_speed: 0.0, peak_turn: 0.0, findings: move found, held: false, cuts: .Some(std.num.max<u64>(e.shots.len(), 1) - 1) }

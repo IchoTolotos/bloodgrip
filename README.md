@@ -278,6 +278,7 @@ Add the takes in the order they are shown. The closure gives everybody at a time
 
 - `cut.line`: the camera changes sides of the line between two people, so left and right swap.
 - `cut.jump`: the two pictures are nearly the same, so somebody seems to jump.
+- `cut.step`: the same person twice, but neither 30° further round nor a size skipped (from `.Medium` past `.MediumCloseUp` to `.CloseUp`). `film.strict = true` asks for both.
 - `cut.eyeline`: two people look at each other but the same way across the picture.
 - `cut.direction`: somebody goes right and after the cut left.
 
