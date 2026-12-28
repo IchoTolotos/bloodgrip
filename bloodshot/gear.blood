@@ -97,13 +97,19 @@ priv fn upright(p: Vec3, pan_deg: f64) -> bloodshot.Transform3D {
 /// What a moment asks of whoever has the camera: how far they have driven, or the body of whoever walks.
 priv struct Gait { pub rolled_m: f64 = 0.0, pub body: Option<Moment> = .None, pub car: Option<ArmCar> = .None }
 
-/// How far behind and to the left of the lens the hips of somebody on foot are.
-priv fn beside(s: Support) -> Option<(f64, f64)> {
+/// How far behind and to the left of the lens the hips of somebody on foot are, and how high their floor is.
+@derive(Copy)
+priv struct By { pub back: f64, pub left: f64, pub floor: f64 = 0.0 }
+
+priv fn beside(s: Support) -> Option<By> {
     match s {
-        .Shoulder => .Some((0.20, 0.225))
-        .Hip => .Some((0.25, 0.20))
-        .Gimbal => .Some((0.50, 0.0))
-        .Stabilizer => .Some((0.62, 0.26))
+        .Shoulder => .Some(By { back: 0.20, left: 0.225 })
+        .Hip => .Some(By { back: 0.25, left: 0.20 })
+        .Gimbal => .Some(By { back: 0.50, left: 0.0 })
+        .Stabilizer => .Some(By { back: 0.62, left: 0.26 })
+        .LowStabilizer => .Some(By { back: 0.66, left: 0.28 })
+        // Behind the gimbal, not the lens, which swings around it. Far enough aside for the other end of the post to pass.
+        .Trinity => .Some(By { back: 0.24 + 0.33, left: 0.45 })
         _ => .None
     }
 }
@@ -164,6 +170,42 @@ priv fn Gear.parts(g: Gear, t: Take, leg: Leg, v: Pose, gait: Gait, ground: f64,
             let elbow = hip.add(right.scale(0.34)).add(fore.scale(0.16))
             a.rod(g, .Black, hip, elbow, 0.028)
             a.rod(g, .Black, elbow, head.sub(up.scale(0.30)), 0.024)
+        }
+        .LowStabilizer => {
+            a.put_operator(g, v, gait, leg.support, foot)
+            // Turned over: the camera hangs from the post, battery and screen are on top.
+            let mount = v.eye.sub(fore.scale(0.22)).add(up.scale(0.17))
+            let hold = held_at(leg.support, v, ground)
+            let top = v3(mount.x, std.f64.max(hold.y + 0.40, mount.y + 0.62), mount.z)
+            a.rod(g, .Steel, mount, top, 0.018)
+            a.put(g.sled, .Black, upright(top.add(up.scale(0.04)).add(fore.scale(0.10)), v.pan_deg))
+            // The cage that holds the camera from above.
+            for z in [0.10f64, 0.34] { a.rod(g, .Black, v.eye.sub(fore.scale(z)).add(up.scale(0.08)), v.eye.sub(fore.scale(z)).add(up.scale(0.17)), 0.012) }
+            a.rod(g, .Black, v.eye.sub(fore.scale(0.10)).add(up.scale(0.17)), v.eye.sub(fore.scale(0.34)).add(up.scale(0.17)), 0.016)
+            a.sprung_arm(g, foot.sub(fore.scale(0.66)).sub(right.scale(0.28)), fore, right, hold)
+        }
+        .Trinity => {
+            a.put_operator(g, v, gait, leg.support, foot)
+            // The post leans as the lens rises: hanging, level, standing. The head at its end keeps the camera upright.
+            let hold = held_at(leg.support, v, ground)
+            let neck = v.eye.sub(fore.scale(0.24))
+            let one = post_way(v, ground)
+            let fork = neck.sub(one.scale(0.20))
+            let tail = hold.sub(one.scale(0.42))
+            a.rod(g, .Steel, tail, fork, 0.019)
+            a.put(g.sled, .Black, bloodshot.Transform3D.look_at(tail.to_scene(), tail.add(right.cross(one)).to_scene(), one.to_scene()).scaled(1.0, 1.0, 0.8))
+            // The ring round the camera, on which it rolls.
+            let ring: u64 = 18
+            for i in 0..ring {
+                let spot: fn(Vec3, Vec3, Vec3, f64) -> Vec3 = { c, x, y, q => c.add(x.scale(0.185 * std.f64.cos(q))).add(y.scale(0.185 * std.f64.sin(q))) }
+                a.rod(g, .Black, spot(neck, right, up, 2.0 * PI * i.to_f64() / ring.to_f64()), spot(neck, right, up, 2.0 * PI * (i + 1).to_f64() / ring.to_f64()), 0.013)
+            }
+            for side in [-1.0f64, 1.0] {
+                let elbow = fork.add(right.scale(0.215 * side))
+                a.rod(g, .Black, fork, elbow, 0.020)
+                a.rod(g, .Black, elbow, neck.add(right.scale(0.200 * side)), 0.020)
+            }
+            a.sprung_arm(g, hold.sub(up.scale(hold.y - ground)).sub(fore.scale(0.33)).sub(right.scale(0.45)), fore, right, hold)
         }
         .Vehicle => {
             // The camera sits over the front bumper.
@@ -292,16 +334,51 @@ priv fn Gear.parts(g: Gear, t: Take, leg: Leg, v: Pose, gait: Gait, ground: f64,
     a
 }
 
+/// Metres of a Trinity's post from the gimbal to the camera.
+priv const POST: f64 = 0.62
+
+/// How high above the floor its gimbal is held for a lens this high: the arm gives a little, the post does the rest.
+priv fn post_foot(high: f64) -> f64 { std.f64.clamp(0.70 + 0.40 * high, high - 0.60, high + 0.60) }
+/// How far ahead of the gimbal the camera is.
+priv fn post_ahead(high: f64) -> f64 { let rise = high - post_foot(high); std.f64.sqrt(POST * POST - rise * rise) }
+/// Which way the post points, from the gimbal to the camera: down at the bottom, level, and up at the top.
+priv fn post_way(v: Pose, ground: f64) -> Vec3 {
+    let high = v.eye.y - ground
+    heading(v.pan_deg, 0.0).scale(post_ahead(high) / POST).add(v3(0.0, (high - post_foot(high)) / POST, 0.0))
+}
+
+/// The point the sprung arm holds: the gimbal on the post.
+priv fn held_at(s: Support, v: Pose, ground: f64) -> Vec3 {
+    let fore = heading(v.pan_deg, 0.0)
+    if s is .Trinity { return v.eye.sub(fore.scale(0.24)).sub(post_way(v, ground).scale(POST)) }
+    v3(v.eye.x, ground + std.f64.clamp(v.eye.y - ground + 0.45, 0.80, 1.40), v.eye.z).sub(fore.scale(0.22))
+}
+
+/// The arm between the vest and the gimbal, in two halves with an elbow that stands out to the side.
+pub fn Parts.sprung_arm(mut a: Parts, g: Gear, base: Vec3, fore: Vec3, right: Vec3, hold: Vec3) {
+    let vest = v3(base.x, base.y + 1.12, base.z).add(right.scale(0.16)).add(fore.scale(0.11))
+    let (elbow, end) = knee(vest, hold.add(right.scale(0.03)), 0.42, 0.42, right.add(fore.scale(0.2)))
+    a.rod(g, .Black, vest, elbow, 0.028)
+    a.rod(g, .Black, elbow, end, 0.024)
+}
+
 /// Whoever carries the camera on foot. With the camera on the shoulder, the shoulder stays under it and the back gives;
 /// a camera that floats leaves the body its whole sway.
 pub fn Parts.put_operator(mut a: Parts, g: Gear, v: Pose, gait: Gait, support: Support, foot: Vec3) {
     let fore = heading(v.pan_deg, 0.0)
     let right = heading(v.pan_deg + 90.0, 0.0)
     let up = v3(0.0, 1.0, 0.0)
-    let (back, left) = beside(support) ?? (0.2, 0.2)
-    let under = foot.sub(fore.scale(back)).sub(right.scale(left))
+    let by = beside(support) ?? By { back: 0.2, left: 0.2 }
+    let back = if support is .Trinity { by.back + post_ahead(v.eye.y - foot.y) } else { by.back }
+    let under = foot.sub(fore.scale(back)).sub(right.scale(by.left))
     let hands: [Vec3; 2] = if support is .Stabilizer {
         [v.eye.sub(fore.scale(0.22)).sub(up.scale(0.46)).sub(right.scale(0.03)), v.eye.sub(fore.scale(0.20)).sub(up.scale(0.24)).add(right.scale(0.03))]
+    } else if support is .LowStabilizer | .Trinity {
+        // Both on the post beside the gimbal, or above it when it is low.
+        let hold = held_at(support, v, foot.y)
+        let one = if support is .Trinity { post_way(v, foot.y) } else { v3(0.0, -1.0, 0.0) }
+        let off = hold.sub(one.scale(0.20 * std.f64.clamp(-one.y * 1.4, 0.0, 1.0)))
+        [off.sub(one.scale(0.07)).sub(right.scale(0.06)).add(up.scale(0.03)), off.sub(right.scale(0.02)).sub(up.scale(0.05)).sub(fore.scale(0.03))]
     } else if support is .Gimbal {
         [v.eye.sub(fore.scale(0.12)).sub(right.scale(0.20)).sub(up.scale(0.02)), v.eye.sub(fore.scale(0.12)).add(right.scale(0.20)).sub(up.scale(0.02))]
     } else {
@@ -314,12 +391,14 @@ pub fn Parts.put_operator(mut a: Parts, g: Gear, v: Pose, gait: Gait, support: S
     // The hips go where the feet go, the shoulders stay with the camera.
     let hips = v.pan_deg + 0.6 * std.f64.clamp(unwrap(m.way_deg, v.pan_deg) - v.pan_deg, -70.0, 70.0) - turn
     let on_it = support is .Shoulder
+    // Under a hanging or a swinging post the shoulders turn to it.
+    let (round, bent): (f64, f64) = match support { .LowStabilizer => (18.0, 7.0), .Trinity => (36.0, 6.0), _ => (0.0, -1.0) }
     let share: f64 = if on_it { 0.45 } else { 0.70 }
     a.person(g.body, Stance {
-        hip: m.hip, pan_deg: hips, tip_deg: tip, twist_deg: v.pan_deg - share * wide - hips, roll_deg: share * high
-        lean_deg: if on_it { m.lean + 3.0 } else { 0.6 * m.lean - 1.0 }, side_deg: 0.8 * m.side
+        hip: m.hip, pan_deg: hips, tip_deg: tip, twist_deg: v.pan_deg + round - share * wide - hips, roll_deg: share * high
+        lean_deg: if on_it { m.lean + 3.0 } else { 0.6 * m.lean + bent }, side_deg: 0.8 * m.side
         shoulder: if on_it { .Some(v.eye.sub(fore.scale(0.215)).sub(right.scale(0.045)).sub(up.scale(0.190))) } else { .None }
-        feet: m.feet, hands, elbows: 0.03 * high, look_pan: v.pan_deg - 0.15 * wide, look_tilt: 0.7 * v.tilt_deg - (if support is .Stabilizer { 9.0 } else { 0.0 }), look_roll: if on_it { 5.0 } else { 0.0 }
+        feet: m.feet, hands, elbows: 0.03 * high - (match support { .Trinity => 0.60, .LowStabilizer => 0.20, _ => 0.0 }), look_pan: v.pan_deg - 0.15 * wide, look_tilt: 0.7 * v.tilt_deg - (match support { .Stabilizer => 9.0, .LowStabilizer => 24.0, .Trinity => 6.0, _ => 0.0 }), look_roll: if on_it { 5.0 } else { 0.0 }
     })
 }
 
@@ -403,7 +482,7 @@ pub fn Gear.draw_some(g: Gear, mut s: bloodshot.Scene3D, t: Take, open_s: f64, c
         let way = if std.f64.hypot(d.x, d.z) > 0.3 { pan_of(d) } else { t.planned(l.from_s).pan_deg }
         let a = t.on_its_way(l, open_s, false)
         let b = t.on_its_way(l, close_s, false)
-        let walker: Option<Walker> = if beside(l.support) is .Some((back, left)) { .Some(t.walker(l, back, left, ground)) } else { .None }
+        let walker: Option<Walker> = if beside(l.support) is .Some(by) { .Some(t.walker(l, by, ground)) } else { .None }
         let open = g.parts(t, l, a, t.gait(l, walker, open_s, ground), ground(a.eye), way)
         let close = g.parts(t, l, b, t.gait(l, walker, close_s, ground), ground(b.eye), way)
         for k in 0..open.list.len() { s.moving_instance_trs(open.list[k].mesh, open.list[k].pose, close.list[k].pose, open.list[k].paint.material()) }
@@ -429,7 +508,7 @@ test "whoever has the camera stands under it, with feet on the ground and hands 
     let t = s.take(0.0, 10.0)?
     let g = Gear.build(mut bloodshot.Geometry3D {})?
     let legs = legs_of(t.shot, 0.0, 10.0)
-    let w = t.walker(legs[0], 0.2, 0.225) { _ => 0.0 }
+    let w = t.walker(legs[0], By { back: 0.2, left: 0.225 }) { _ => 0.0 }
     assert w.steps.len() > 8
     let who: Option<Walker> = .Some(w)
     let i: u64 = 0
@@ -472,7 +551,7 @@ test "a foot that stands does not slide, and nobody's foot jumps" {
     s.look(8.0, v3(0.0, 1.2, -30.0))
     let t = s.take(0.0, 7.0)?
     let l = legs_of(t.shot, 0.0, 7.0)[0]
-    let w = t.walker(l, 0.62, 0.26) { _ => 0.0 }
+    let w = t.walker(l, By { back: 0.62, left: 0.26 }) { _ => 0.0 }
     let standing: u64 = 0
     for f in w.steps {
         if f.lands_s < 0.5 || f.leaves_s > 6.0 { continue }
@@ -508,5 +587,74 @@ test "a knee keeps both bones their length and bends forward" {
         assert (end.sub(mid).length() - SHIN).abs() < 1.0e-9
         let straight = hip.add(end.sub(hip).scale(THIGH / (THIGH + SHIN)))
         assert mid.z <= straight.z + 1.0e-9
+    }
+}
+
+/// Closest two straight pieces come to each other.
+priv fn apart(a: Vec3, b: Vec3, c: Vec3, d: Vec3) -> f64 {
+    let least: f64 = 99.0
+    for i in 0..=24 {
+        let p = a.add(b.sub(a).scale(i.to_f64() / 24.0))
+        let e = d.sub(c)
+        let u = std.f64.clamp(p.sub(c).dot(e) / std.f64.max(e.dot(e), 1.0e-9), 0.0, 1.0)
+        least = std.f64.min(least, p.sub(c.add(e.scale(u))).length())
+    }
+    least
+}
+
+test "a post turned over or swinging stays clear of the body, and the hands reach it" {
+    let g = Gear.build(mut bloodshot.Geometry3D {})?
+    for (on, from_y, to_y) in [(Support.LowStabilizer, 0.35f64, 0.35f64), (.LowStabilizer, 0.45, 0.45), (.LowStabilizer, 0.4, 1.1), (.Trinity, 0.15, 2.3), (.Trinity, 2.2, 0.3), (.Trinity, 1.2, 1.2)] {
+        let s = Shot.on(on)
+        s.mark(-1.0, v3(0.0, from_y, 4.0), v3(0.0, from_y, -40.0))
+        s.mark(7.0, v3(0.0, to_y, -4.0), v3(0.0, to_y, -40.0))
+        let t = s.take(0.0, 6.0)?
+        let l = legs_of(t.shot, 0.0, 6.0)[0]
+        let w: Option<Walker> = .Some(t.walker(l, beside(on) ?? By { back: 0.0, left: 0.0 }) { _ => 0.0 })
+        // Metres between: weights and body, post and body, weights and forearms, camera and legs. Then from a hand to the post.
+        let worst: [f64; 5] = [9.0, 9.0, 9.0, 9.0, 0.0]
+        let when: [f64; 5] = [0.0, 0.0, 0.0, 0.0, 0.0]
+        for i in 0..40 {
+            let x = 0.15 * i.to_f64()
+            let v = t.on_its_way(l, x, false)
+            let parts = g.parts(t, l, v, t.gait(l, w, x, { _ => 0.0 }), 0.0, 0.0)
+            let b = parts.crew[0]
+            let hold = held_at(on, v, 0.0)
+            let fore = heading(v.pan_deg, 0.0)
+            let one = if on is .Trinity { post_way(v, 0.0) } else { v3(0.0, -1.0, 0.0) }
+            let tail = if on is .Trinity { hold.sub(one.scale(0.42)) } else { v3(hold.x, std.f64.max(hold.y + 0.40, v.eye.y + 0.79), hold.z) }
+            let long = if on is .Trinity { heading(v.pan_deg + 90.0, 0.0).cross(one) } else { fore }
+            let mid = if on is .Trinity { tail } else { tail.add(fore.scale(0.10)) }
+            let ribs = from_scene(b.jacket[2].now.origin)
+            let hips = from_scene(b.jacket[0].now.origin)
+            // The weights against trunk and upper arms, the post against trunk and upper arms, the camera against the legs.
+            let things = [(mid.sub(long.scale(0.22)), mid.add(long.scale(0.24)), 0.06f64), (tail, hold.add(one.scale(0.3)), 0.02)]
+            for k in 0..2 {
+                let (p, q, thick) = things[k]
+                let d = apart(p, q, hips, ribs.add(v3(0.0, 0.10, 0.0))) - thick - 0.13
+                if d < worst[k] { worst[k] = d; when[k] = x }
+                for j in [3u64, 5] {
+                    let d = apart(p, q, from_scene(b.jacket[j].now.origin), from_scene(b.jacket[j + 1].now.origin)) - thick - 0.05
+                    if d < worst[k] { worst[k] = d; when[k] = x }
+                    if k == 0 {
+                        let wrist = from_scene(b.jacket[j + 1].now.point(rest_arm(if j == 3 { -1.0 } else { 1.0 }).scale(FORE).to_scene()))
+                        let e = apart(p, q, from_scene(b.jacket[j + 1].now.origin), wrist) - thick - 0.045
+                        if e < worst[2] { worst[2] = e; when[2] = x }
+                        let miss = apart(wrist, wrist, tail, hold.add(one.scale(0.2)))
+                        if miss > worst[4] { worst[4] = miss; when[4] = x }
+                    }
+                }
+            }
+            for j in [1u64, 3] {
+                let hip = from_scene(b.trousers[j].now.origin)
+                let bend = from_scene(b.trousers[j + 1].now.origin)
+                let foot = from_scene(b.trousers[j + 1].now.point(b3(0.0, -0.43, 0.0)))
+                let back = v.eye.sub(fore.scale(0.36))
+                let d = std.f64.min(apart(v.eye, back, hip, bend) - 0.07, apart(v.eye, back, bend, foot) - 0.055) - 0.085
+                if d < worst[3] { worst[3] = d; when[3] = x }
+            }
+        }
+        for k in 0..4 { if worst[k] <= 0.0 { let _ = dbg("${on.name()} $from_y to $to_y: ${worst[k]} at ${when[k]}") }; assert worst[k] > 0.0 }
+        assert worst[4] < 0.11
     }
 }

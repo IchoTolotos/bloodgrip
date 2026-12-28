@@ -49,6 +49,14 @@ here in the same way, from 0.5 Hz. The hover keeps only what is slower than two 
 
 - **Guessed on the way:** the lens of the Steadicam take, so its sizes may be a quarter off. RealEstate10K has no
   metres, so its sizes were taken against the walking speed.
+- **Low mode and Trinity:** no measured motion of either was found. Low mode floats like the Steadicam above and trails
+  a little more, because the camera hangs further from the gimbal. The Trinity takes position and pan from the
+  Steadicam, whose arm and hand it has, and tilt and roll from the gimbal, whose motors it has.
+  The lens heights of both Steadicams follow Jerry Holway's
+  [guide to the Steadicam Ultra](https://static1.squarespace.com/static/58667530440243e45d7da423/t/58669efd2e69cfb1675d495b/1483120383173/guide_to_ultra.pdf):
+  1.09 to 2.20 m the usual way up, 0.33 to 1.21 m in low mode, 0.70 m of lift in the arm (0.81 m in others). ARRI and its
+  dealers state 30 kg of payload and [180° of roll a second](https://www.foma-systems.com/products/arri-trinity-2/) for the
+  Trinity 2, but no lens heights. Its 0.10 to 2.35 m are worked out from the arm and the post.
 - **Judged:** `.Dolly`, `.Slider`, `.Pedestal`, `.Jib`, `.Crane` and `.ArmCar`. No measured recording of one was found.
   The arm car rides on the recorded street; how much of it gets through the arm and the head is a guess. Its 4.3 m and
   72° a second lie within what rental houses state: 3.7 to 4.6 m, and 5 to 8 seconds for a whole turn. The

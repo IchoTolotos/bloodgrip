@@ -127,9 +127,9 @@ test "too fast a move is a fault, and doing what the report says clears it" {
 }
 
 test "every support makes its own usual move cleanly at every common frame rate" {
-    let all: [Support; 16] = [.Lock, .Head, .Slider, .Dolly, .Pedestal, .Jib, .Crane, .Shoulder, .Hip, .Stabilizer, .Gimbal, .Vehicle, .ArmCar, .Drone, .Fpv, .Virtual]
-    let metres: [f64; 16] = [0.0, 0.0, 1.2, 4.0, 0.6, 2.5, 4.0, 5.0, 5.0, 6.0, 6.0, 28.0, 28.0, 30.0, 45.0, 10.0]
-    for i in 0..16 {
+    let all: [Support; 18] = [.Lock, .Head, .Slider, .Dolly, .Pedestal, .Jib, .Crane, .Shoulder, .Hip, .Stabilizer, .LowStabilizer, .Trinity, .Gimbal, .Vehicle, .ArmCar, .Drone, .Fpv, .Virtual]
+    let metres: [f64; 18] = [0.0, 0.0, 1.2, 4.0, 0.6, 2.5, 4.0, 5.0, 5.0, 6.0, 6.0, 6.0, 6.0, 28.0, 28.0, 30.0, 45.0, 10.0]
+    for i in 0..18 {
         let s = Shot.on(all[i])
         let eye = v3(0.0, 1.5, 6.0)
         let to = if all[i] is .Pedestal { v3(0.0, 1.5 + metres[i], 6.0) } else { v3(0.0, 1.5, 6.0 - metres[i]) }

@@ -88,6 +88,7 @@ pub fn Take.check(t: Take, fps: f64) -> Report {
     }
     found.append_move(lens_troubles(t))
     found.append_move(stutters(t, rate))
+    found.append_move(reach_troubles(t))
     for f in move arm_troubles(t) {
         group += 1
         let g = f

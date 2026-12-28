@@ -13,7 +13,7 @@ priv const FLAT_DEG: f64 = 21.6
 priv struct Footfall { pub lands_s: f64, pub leaves_s: f64, pub left: bool, pub ball: Vec3, pub running: f64 }
 
 /// Somebody on foot during one stretch: how they stand to the camera, their ground and their steps.
-priv struct Walker { pub back: f64, pub left: f64, pub steps: Vec<Footfall> }
+priv struct Walker { pub by: By, pub steps: Vec<Footfall> }
 
 /// The body at one moment.
 @derive(Copy)
@@ -23,19 +23,20 @@ priv struct Moment { pub hip: Vec3, pub way_deg: f64, pub hips: (f64, f64), pub 
 @derive(Copy)
 priv struct Heading { pub at: Vec3, pub speed: f64, pub way_deg: f64, pub back: bool }
 
-pub fn Take.spot(t: Take, l: Leg, s: f64, back: f64, left: f64) -> Vec3 {
+pub fn Take.spot(t: Take, l: Leg, s: f64, by: By) -> Vec3 {
     let v = t.on_its_way(l, s, true)
-    v.eye.sub(heading(v.pan_deg, 0.0).scale(back)).sub(heading(v.pan_deg + 90.0, 0.0).scale(left))
+    let back = if l.support is .Trinity { by.back + post_ahead(v.eye.y - by.floor) } else { by.back }
+    v.eye.sub(heading(v.pan_deg, 0.0).scale(back)).sub(heading(v.pan_deg + 90.0, 0.0).scale(by.left))
 }
-pub fn Take.course(t: Take, l: Leg, s: f64, back: f64, left: f64) -> Heading {
-    let d = t.spot(l, s + 0.18, back, left).sub(t.spot(l, s - 0.18, back, left)).scale(1.0 / 0.36)
+pub fn Take.course(t: Take, l: Leg, s: f64, by: By) -> Heading {
+    let d = t.spot(l, s + 0.18, by).sub(t.spot(l, s - 0.18, by)).scale(1.0 / 0.36)
     let speed = std.f64.hypot(d.x, d.z)
     let pan = t.on_its_way(l, s, true).pan_deg
     // The body faces its way, unless it goes backwards; standing, it faces with the camera.
     let way = if speed > 0.02 { unwrap(pan_of(d), pan) } else { pan }
     let backwards = (way - pan).abs() > 105.0
     if backwards { way = unwrap(way + 180.0, pan) }
-    Heading { at: t.spot(l, s, back, left), speed, way_deg: pan + (way - pan) * rise(0.15, 0.8, speed), back: backwards }
+    Heading { at: t.spot(l, s, by), speed, way_deg: pan + (way - pan) * rise(0.15, 0.8, speed), back: backwards }
 }
 
 /// The height of the ground a body goes by: steps count as a slope.
@@ -44,7 +45,7 @@ pub fn Take.floor(t: Take, l: Leg, s: f64, w: Walker, ground: Vec3 -> f64) -> f6
     let all: f64 = 0.0
     for i in 1..32 {
         let share = std.f64.sin(PI * i.to_f64() / 32.0)
-        sum += share * share * ground(t.spot(l, s + 0.022 * (i.to_f64() - 16.0), w.back, w.left))
+        sum += share * share * ground(t.spot(l, s + 0.022 * (i.to_f64() - 16.0), w.by))
         all += share * share
     }
     sum / all
@@ -79,24 +80,25 @@ priv fn contact(left: bool, speed: f64) -> (f64, f64) {
 }
 
 /// Whoever walks with the camera, with the steps the shake is made of.
-pub fn Take.walker(t: Take, l: Leg, back: f64, left: f64, ground: Vec3 -> f64) -> Walker {
-    let w = Walker { back, left, steps: [] }
+pub fn Take.walker(t: Take, l: Leg, stands: By, ground: Vec3 -> f64) -> Walker {
+    let by = By { floor: ground(t.planned(l.from_s).eye), ..stands }
+    let w = Walker { by, steps: [] }
     let felt = [(s, foot) for (s, foot) in t.treads(l) if s > l.from_s - 0.1 && s < l.to_s + 0.1]
     // Before and after the camera is theirs they step on in the same rhythm.
     let beats: Vec<(f64, bool)> = []
     let (first, foot) = if felt.len() > 0 { felt[0] } else { (l.from_s, true) }
-    let pace = t.step_time(l, first, back, left)
+    let pace = t.step_time(l, first, by)
     for i in 0..6 { beats.push((first - (6 - i).to_f64() * pace, foot == (i % 2 == 0))) }
     for f in felt { beats.push(f) }
     if felt.len() == 0 { beats.push((first, foot)) }
     let (last, on) = beats[beats.len() - 1]
-    let slow = t.step_time(l, last, back, left)
+    let slow = t.step_time(l, last, by)
     for i in 1..=6 { beats.push((last + i.to_f64() * slow, on == (i % 2 == 0))) }
     for (at_s, is_left) in beats {
-        let speed = t.course(l, at_s, back, left).speed
+        let speed = t.course(l, at_s, by).speed
         let running = rise(1.75, 2.45, speed)
         let (down, up) = contact(is_left, speed)
-        let period = t.step_time(l, at_s, back, left)
+        let period = t.step_time(l, at_s, by)
         let stands = (up - down) * 2.0 * period
         // Running, the weight is over the foot; walking, it has just landed.
         let over = at_s + 0.30 * period * (1.0 - running)
@@ -108,9 +110,9 @@ pub fn Take.walker(t: Take, l: Leg, back: f64, left: f64, ground: Vec3 -> f64) -
     for i in 0..w.steps.len() {
         let f = w.steps[i]
         let mid = 0.5 * (f.lands_s + f.leaves_s)
-        let way = heading(t.course(l, mid, back, left).way_deg, 0.0)
+        let way = heading(t.course(l, mid, by).way_deg, 0.0)
         // Going down, a foot lands further ahead and is off the ground again sooner, or the knee would fold right up.
-        let here = t.course(l, mid, back, left).at
+        let here = t.course(l, mid, by).at
         let down = std.f64.clamp((ground_near(here.sub(way.scale(0.5)), way, ground) - ground_near(here.add(way.scale(0.5)), way, ground)) / 0.5, 0.0, 1.0)
         w.steps[i].leaves_s = f.leaves_s - 0.42 * down * (f.leaves_s - f.lands_s)
         let free = t.free_ball(l, w, f.left, mid).add(way.scale(0.10 * down))
@@ -135,8 +137,8 @@ priv fn ground_near(p: Vec3, way: Vec3, ground: Vec3 -> f64) -> f64 {
 }
 
 /// Seconds from one step to the next at this pace.
-pub fn Take.step_time(t: Take, l: Leg, s: f64, back: f64, left: f64) -> f64 {
-    1.0 / std.f64.clamp(cadence_of(t.course(l, s, back, left).speed, l.operator.step_m, Weight { short: true }), 1.0, 3.3)
+pub fn Take.step_time(t: Take, l: Leg, s: f64, by: By) -> f64 {
+    1.0 / std.f64.clamp(cadence_of(t.course(l, s, by).speed, l.operator.step_m, Weight { short: true }), 1.0, 3.3)
 }
 
 /// Where in the stride somebody is: whole numbers are the landings of the left foot.
@@ -145,7 +147,7 @@ pub fn Take.phase(t: Take, l: Leg, w: Walker, s: f64) -> f64 {
     while k + 2 < w.steps.len() && s >= w.steps[k + 1].lands_s { k += 1 }
     let a = w.steps[k]
     let b = w.steps[k + 1]
-    let half = contact(false, t.course(l, s, w.back, w.left).speed).0
+    let half = contact(false, t.course(l, s, w.by).speed).0
     let u = (s - a.lands_s) / std.f64.max(b.lands_s - a.lands_s, 0.05)
     if a.left { half * u } else { half + (1.0 - half) * u }
 }
@@ -155,7 +157,7 @@ priv fn alive(speed: f64) -> f64 { rise(0.05, 0.9, speed) }
 
 /// The ball of a foot where the stride alone would have it, its height left out.
 pub fn Take.free_ball(t: Take, l: Leg, w: Walker, left: bool, s: f64) -> Vec3 {
-    let c = t.course(l, s, w.back, w.left)
+    let c = t.course(l, s, w.by)
     let u = t.phase(l, w, s)
     let k: u64 = if left { 12 } else { 18 }
     let (i, f) = between(c.speed)
@@ -175,7 +177,7 @@ pub fn Take.step_near(t: Take, w: Walker, s: f64) -> f64 {
 
 /// One foot at a moment: held where it landed, or on its way from there to the next place.
 pub fn Take.foot(t: Take, l: Leg, w: Walker, left: bool, s: f64, ground: Vec3 -> f64) -> Foot {
-    let c = t.course(l, s, w.back, w.left)
+    let c = t.course(l, s, w.by)
     let live = alive(c.speed)
     let u = t.phase(l, w, s)
     let k: u64 = if left { 9 } else { 15 }
@@ -205,7 +207,7 @@ pub fn Take.foot(t: Take, l: Leg, w: Walker, left: bool, s: f64, ground: Vec3 ->
         let g = i.to_f64() / 8.0
         let q = g * g * (3.0 - 2.0 * g)
         let x = a.leaves_s + g * (b.lands_s - a.leaves_s)
-        let v = t.course(l, x, w.back, w.left).speed
+        let v = t.course(l, x, w.by).speed
         let over = t.free_ball(l, w, left, x).add(from.scale(1.0 - q)).add(to.scale(q))
         let is = a.ball.y + (b.ball.y - a.ball.y) * q + alive(v) * std.f64.max(0.0, row(k + 4, t.phase(l, w, x), v) - FLAT_BALL)
         more = std.f64.max(more, (ground(over) + 0.02 - is) / std.f64.sin(PI * g))
@@ -232,7 +234,7 @@ pub fn Take.short(t: Take, l: Leg, w: Walker, s: f64, at: Vec3, right: Vec3, fee
 
 /// The whole body at a moment. `eye_up` is how high above the hips the camera sits, when it rests on the body.
 pub fn Take.moment(t: Take, l: Leg, w: Walker, s: f64, eye_up: Option<f64>, ground: Vec3 -> f64) -> Moment {
-    let c = t.course(l, s, w.back, w.left)
+    let c = t.course(l, s, w.by)
     let live = alive(c.speed)
     let u = t.phase(l, w, s)
     let v = c.speed
@@ -256,7 +258,7 @@ pub fn Take.moment(t: Take, l: Leg, w: Walker, s: f64, eye_up: Option<f64>, grou
 
 /// The middle of the hips, for legs as long as they please.
 pub fn Take.hips(t: Take, l: Leg, w: Walker, s: f64, eye_up: Option<f64>, ground: Vec3 -> f64) -> Vec3 {
-    let c = t.course(l, s, w.back, w.left)
+    let c = t.course(l, s, w.by)
     let live = alive(c.speed)
     let u = t.phase(l, w, s)
     let floor = t.floor(l, s, w, ground)
@@ -275,9 +277,9 @@ pub struct Footstep { pub at_s: f64, pub left: bool, pub running: bool }
 pub fn Take.footsteps(t: Take) -> Vec<Footstep> {
     let out: Vec<Footstep> = []
     for l in legs_of(t.shot, t.from_s, t.to_s) {
-        if beside(l.support) is .Some((back, left)) {
+        if beside(l.support) is .Some(by) {
             let before = v3(0.0, -1.0e9, 0.0)
-            for f in (t.walker(l, back, left) { _ => 0.0 }).steps {
+            for f in (t.walker(l, by) { _ => 0.0 }).steps {
                 // Whoever stands still makes no sound.
                 if f.lands_s >= l.from_s && f.lands_s < l.to_s && f.ball.sub(before).length() > 0.25 { out.push(Footstep { at_s: f.lands_s, left: f.left, running: f.running > 0.5 }) }
                 before = f.ball

@@ -16,7 +16,7 @@ let take = shot.take(0.0, 6.0)?
 ```
 
 - **Real hands.** Every step, breath and tremor is a recording of a real camera. The steps follow the ground the camera covers, so when it stops, so do they.
-- **Sixteen supports**, from a shoulder to a crane arm on a car to a racing drone, and each gives in its own way.
+- **Eighteen supports**, from a shoulder to a crane arm on a car to a racing drone, and each gives in its own way.
 - **Shot sizes by name.** Ask for a close-up or a shot over the shoulder, and it works out where to stand with your lens.
 - **Six lens sets and a zoom**, with the focal lengths and the blur of real cinema lenses.
 - **The camera can change hands** in the middle of a shot without a cut.
@@ -113,6 +113,8 @@ All of it happens once, in `shot.take`. After that a take only looks up the time
 | `.Shoulder` | Following people, tension, being there | Breathing, footfalls, leaning into stops and turns | 9 |
 | `.Hip` | Low, close, fast | The same with more sway | 9 |
 | `.Stabilizer` | A Steadicam: long gliding follows and orbits | A slow float, hardly any step | 16 |
+| `.LowStabilizer` | A Steadicam in low mode: feet, children, animals, chases along the floor. Lens at 0.3 to 1.2 m | The same float, trailing a little more | 16 |
+| `.Trinity` | From the floor to over their heads in one take. Lens at 0.1 to 2.35 m | Walks like a Steadicam, horizon as level as a gimbal's | 15 |
 | `.Gimbal` | The same, light and modern | Level and quiet, only the walker's sway | 4 |
 | `.Dolly` `.Slider` | A deliberate push or slide | A small nod on braking, faint track | 20, 6 |
 | `.Crane` `.Jib` | Rising, revealing | Swinging on its arm, then bouncing as it settles | 20 |
@@ -194,6 +196,7 @@ over.show_over(0.0, ben, anna, bloodgrip.Framing { size: .MediumCloseUp })     /
 - **Car mount:** `.Vehicle` with `trail`, or with `follow` if the car goes straight. It stays bolted on through hard braking. The street is an ordinary one: `operator.tremor = 0.4` for a smooth road or a stabilised car rig, `4` for crawling over cobbles.
 - **Crane arm on a car:** `.ArmCar`. Write marks for the camera as usual, one about every two seconds along with whatever it chases. BloodGrip works out where the car has to drive so that its 4.3 m arm reaches. Give `shot.lane`, two or more points on the road, to keep the car in its lane while the arm swings the camera across. `take.arm_car(t, ground_y)` says where the car and the arm are. The report finds an arm that is too short or too slow, `touches` also finds what the car would hit.
 - **Racing drone:** `.Fpv` with marks left and right of the gaps, 2.5 s apart or more for an easy weave, 2 s for a hard one. Let it look far ahead. Leave `roll` alone, it banks by itself.
+- **Low and high on foot:** a Steadicam is either the usual way up, with the lens at 1.05 to 2.25 m, or turned over into low mode, at 0.3 to 1.2 m. It cannot change over during a take. A `.Trinity` can, because its post swings: give it a mark low down, one at about 1.2 m and one high up. Heights count from a floor at 0, and the report says `rig.low`, `rig.high` or `rig.boom` when a rig does not get there.
 - **Steadicam float:** `operator.breath` sets it. `0.4` is nearly a gimbal, `1` a calm operator, `1.6` as much as a real five-minute take floats.
 
 ### Turns and whips
@@ -217,7 +220,7 @@ Write one shot with all its marks, start it on the first support and say who tak
 
 `shot.operator` holds `shake` for everything, then `breath`, `steps`, `response` and `tremor`. Each runs from 0 to 4, with 1 as tuned.
 
-- `kg = .Some(30.0)` is a heavy camera: it swings further and slower and trembles less. From a sixth of the usual to six times, but only 14 to 30 on a vehicle, 2.7 to 6 on a drone and 0.7 to 1.5 on a racing one.
+- `kg = .Some(30.0)` is a heavy camera: it swings further and slower and trembles less. From a sixth of the usual to six times, but only 14 to 30 on a vehicle, 7.5 to 30 on a Trinity, 2.7 to 6 on a drone and 0.7 to 1.5 on a racing one.
 - `manner = .Rough` for documentary and panic, on `.Shoulder` and `.Hip`: a small camera in both hands, exactly as recorded. The default `.Carried` is a film operator, about half as shaky.
 - **Pace decides the shake.** A walk is 1.2 to 1.5 m/s, a jog 2.5, a run 4 to 5. A "run" between marks at 2.5 m/s looks like slow motion with a shaky hand, so space the marks: 4 s of running need 16 to 18 m. Put something close to the path, because things rushing past are what make it look fast.
 - `step_m` is one stride, 0.70 m.
@@ -227,7 +230,7 @@ Write one shot with all its marks, start it on the first support and say who tak
 
 ## Show the gear
 
-For a shot from behind the scenes, `gear.blood` draws what carries a take: the operator, the Steadicam, the car, the arm car, the crane, the drone, the dolly or the tripod, and the camera with its red lamp. It is never in the picture unless you draw it. The operator walks, runs and takes stairs like a person, and each foot lands on a step you feel in the shake. The car's wheels turn with the way it drives.
+For a shot from behind the scenes, `gear.blood` draws what carries a take: the operator, the Steadicam either way up, the Trinity with its swinging post, the car, the arm car, the crane, the drone, the dolly or the tripod, and the camera with its red lamp. It is never in the picture unless you draw it. The operator walks, runs and takes stairs like a person, and each foot lands on a step you feel in the shake. The car's wheels turn with the way it drives.
 
 ```blood
 let gear = bloodgrip.Gear.build(mut geometry)?
@@ -250,7 +253,7 @@ FAULT 0.21 s  travel.acceleration 22.80 m/s², limit 4.50. Starts or brakes too 
 
 - `FAULT`: this support could not do it. BloodGrip has tried the time it suggests, so do what each line says and check again. Or shorten the distance, or choose another support. Never raise a limit to hide it.
 - `shake.` in front of a rule: the move is fine, the body on it is too strong.
-- `LOOK`: allowed, but watch that moment. `kink` and `lurch` are abrupt changes, `dip` is a stop nobody asked for, `takes_back` is a pan that corrects itself, `path.straight` is a curve turning ruler-straight, `lens.jump` and `focus.jump` happen in one frame, `lens.length`, `lens.stop` and `lens.zoom` ask a set for what it cannot do, `arm.swing` is a pivot in the wrong place, `whip.cut` is a whip you cut into, `turn.stutter` is a pan so fast that its background jumps from picture to picture (below 48 fps, and only when nobody is followed), `frame.near` and `frame.size` are a lens too wide for the size you asked for.
+- `LOOK`: allowed, but watch that moment. `kink` and `lurch` are abrupt changes, `dip` is a stop nobody asked for, `takes_back` is a pan that corrects itself, `path.straight` is a curve turning ruler-straight, `lens.jump` and `focus.jump` happen in one frame, `lens.length`, `lens.stop` and `lens.zoom` ask a set for what it cannot do, `arm.swing` is a pivot in the wrong place, `whip.cut` is a whip you cut into, `turn.stutter` is a pan so fast that its background jumps from picture to picture (below 48 fps, and only when nobody is followed), `rig.low` and `rig.high` are a lens lower or higher than this Steadicam or Trinity gets it above a floor at 0, `rig.boom` is a Steadicam rising further than its arm lifts, `frame.near` and `frame.size` are a lens too wide for the size you asked for.
 - `report.is_clean()` belongs in a test. `report.json()` is for scripts.
 
 Two more questions the report cannot answer alone. Add what they find with `report.insert(..)`:
@@ -297,7 +300,7 @@ The second argument of `pose_of` is how many metres one scene unit is. `take.cam
 
 ## The rehearsal film
 
-A hall and a street. Inside: `take=shoulder`, `run`, `steadicam`, `gimbal`, `dolly`, `crane`, `jib`, `drone`, `whip`. Outside: `car`, `arm`, `hover`, `fpv`. Compare hands on the same move with `hand=bloodgrip`, `hand=none` and `hand=bloodshot`, Bloodshot's own drift. Try `take=shoulder kg=30`, `shake=2`, `lens=scope` or another `seed`, each with its own `--set`.
+A hall and a street. Inside: `take=shoulder`, `run`, `steadicam`, `low`, `trinity`, `gimbal`, `dolly`, `crane`, `jib`, `drone`, `whip`. Outside: `car`, `arm`, `hover`, `fpv`. Compare hands on the same move with `hand=bloodgrip`, `hand=none` and `hand=bloodshot`, Bloodshot's own drift. Try `take=shoulder kg=30`, `shake=2`, `lens=scope` or another `seed`, each with its own `--set`.
 
 ## Layout
 
@@ -305,7 +308,8 @@ A hall and a street. Inside: `take=shoulder`, `run`, `steadicam`, `gimbal`, `dol
 |---|---|
 | [src/shot.blood](src/shot.blood) | What you write |
 | [src/course.blood](src/course.blood), [src/take.blood](src/take.blood) | The path, the head, focus and lens |
-| [src/hand.blood](src/hand.blood), [src/support.blood](src/support.blood) | The body and the sixteen supports |
+| [src/hand.blood](src/hand.blood), [src/support.blood](src/support.blood) | The body and the eighteen supports |
+| [src/floating.blood](src/floating.blood) | How low and how high a Steadicam and a Trinity get the lens |
 | [src/arm_car.blood](src/arm_car.blood) | Where the car under a crane arm drives |
 | [src/framing.blood](src/framing.blood) | Shot sizes, and over whose shoulder |
 | [src/lenses.blood](src/lenses.blood) | The lens sets |
@@ -314,7 +318,7 @@ A hall and a street. Inside: `take=shoulder`, `run`, `steadicam`, `gimbal`, `dol
 | [src/cuts.blood](src/cuts.blood) | What can be wrong with a cut |
 | [src/advice.blood](src/advice.blood), [src/report.blood](src/report.blood) | The advice, tested before it is given |
 | [bloodshot](bloodshot) | The bridge to `Camera3D`, the visible gear, and the sets of the rehearsals |
-| [main.blood](main.blood) | The rehearsal film, with thirteen more moves to copy from |
+| [main.blood](main.blood) | The rehearsal film, with fifteen more moves to copy from |
 
 `src` needs nothing but Blood's `std`. To test all of it, from the root of the Bloodshot checkout:
 
@@ -330,6 +334,6 @@ We use BloodGrip for our own films, so it also gets better with whatever we run 
 
 ## Where the numbers come from
 
-The checker and the give of the shoulder and the hip come from a Blender camera kit made for a film. They match it to eight decimals, and the reference numbers are checked in. The shake comes from [real recordings](docs/recordings.md), and the tests hold it to their size, speed and irregularity. Cars, drones, gimbals and the Steadicam are [measured against real ones](docs/recordings.md) too. The dolly, slider, pedestal, jib, crane and arm car are tuned by eye; the arm car's length and swing follow rental sheets. The cut checker comes from the same film and gives the same verdicts as the original on 214 cuts, wherever both have the same rule. The pace of a pan follows the cinematographers' rule of seven seconds for a picture's width. The limits are rehearsal limits for believable moves, not manufacturers' figures.
+The checker and the give of the shoulder and the hip come from a Blender camera kit made for a film. They match it to eight decimals, and the reference numbers are checked in. The shake comes from [real recordings](docs/recordings.md), and the tests hold it to their size, speed and irregularity. Cars, drones, gimbals and the Steadicam are [measured against real ones](docs/recordings.md) too. The dolly, slider, pedestal, jib, crane and arm car are tuned by eye; the arm car's length and swing follow rental sheets. How low and high a Steadicam gets the lens is from an operator's guide. No recording of low mode or of a Trinity was found, so both are [put together from what was measured](docs/recordings.md). The cut checker comes from the same film and gives the same verdicts as the original on 214 cuts, wherever both have the same rule. The pace of a pan follows the cinematographers' rule of seven seconds for a picture's width. The limits are rehearsal limits for believable moves, not manufacturers' figures.
 
 MIT licensed. The walking and running recordings are CC BY 4.0, from the [TUM-VIE dataset](https://cvg.cit.tum.de/data/datasets/visual-inertial-event-dataset): keep the credit in `src/recordings.blood` when you copy it. So is the hover in `src/rides.blood`, and the street next to it is MIT from [comma2k19](https://github.com/commaai/comma2k19): keep the credits there as well.
