@@ -17,6 +17,7 @@ let take = shot.take(0.0, 6.0)?
 
 - **Real hands.** Every step, breath and tremor is a recording of a real camera. The steps follow the ground the camera covers, so when it stops, so do they.
 - **Fifteen supports**, from a shoulder to a crane to a racing drone, and each gives in its own way.
+- **Six lens sets and a zoom**, with the focal lengths and the blur of real cinema lenses.
 - **The camera can change hands** in the middle of a shot without a cut.
 - **You can show the gear:** the operator, car, crane, drone or dolly, moving as the take says.
 - **A checker reads the move for you.** An agent cannot see a jerk in a still. BloodGrip says where it is, what caused it and what fixes it.
@@ -121,7 +122,31 @@ All of it happens once, in `shot.take`. After that a take only looks up the time
 | `.Pedestal` | Straight up or down | Almost nothing | 20 |
 | `.Lock` `.Virtual` | Nothing should show | Nothing | |
 
-A new shot has a 35 mm lens on 36 mm film at f/4: `shot.mm`, `shot.gate_mm`, `shot.stop` (0 keeps everything sharp).
+## Choose the lens
+
+A new shot has a 35 mm lens on 36 mm film at f/4: `shot.mm`, `shot.gate_mm`, `shot.stop` (0 keeps everything sharp). Any focal length works. On this film 18 is very wide, 24 wide, 35 natural and good for following people, 50 neutral, 85 a close-up, 135 distant and compressed.
+
+A film looks like one film when it keeps to a few lenses. Take a set, and use it for every shot:
+
+```blood
+shot.lens(.Classic, 32.0)
+```
+
+| Set | For | Focal lengths | Film | Opens to | Lengths of the |
+|---|---|---|---|---|---|
+| `.Classic` | Drama, the all-round choice | 18, 25, 32, 40, 50, 75, 100 | Super 35 | 2 | [Cooke S4/i](https://cookeoptics.com/lens/s4-i-prime/) |
+| `.Fast` | Night, very shallow focus | 18, 25, 35, 50, 65, 85 | Super 35 | 1.3 | [Zeiss Super Speed MK III](https://whites.com/rental-equipment/camera/lenses/pl-prime/zeiss-mkiii-t13-super-speed-lens-set) |
+| `.Vintage` | Shallow focus with a wide view | 18, 24, 35, 55, 85 | Full frame | 1.3, below 30 mm 1.5 | [Canon K35](https://no-drama.co.uk/product/canon-k35s-extended-set-tls-2/) |
+| `.Large` | Big modern pictures, landscapes | 18, 25, 35, 47, 75, 125 | Large format | 1.8 | [ARRI Signature Primes](https://www.keslowcamera.com/gear/arri-signature-primes/) |
+| `.Scope` | Widescreen with oval blur | 32, 40, 50, 75, 100, 135 | Super 35, squeezed 2x | 2.3 | [Cooke Anamorphic/i](https://www.keslowcamera.com/gear/cooke-anamorphic-primes/) |
+| `.Sixteen` | Documentary, raw handheld | 9.5, 12, 16, 25, 50 | Super 16 | 1.3 | [Zeiss Super 16 Super Speeds](https://thecinelens.com/2026/11/12/tls-offers-zeiss-s16-rehousing/) |
+| `.Zoom` | Zooming | 24 to 290 | Super 35 | 2.8 | [Angenieux Optimo](https://www.abelcine.com/rent/lenses-accessories/cine-lenses/angenieux-optimo-zoom-lenses) |
+
+- **The film comes with the set,** so the same number frames tighter on a smaller one. A 32 on `.Classic` frames like a 46 on full frame. `bloodgrip.Lenses.Classic.like(50.0)` names the lens that frames most like a full-frame 50.
+- **Depth of field follows.** At the same framing and stop, `.Sixteen` keeps far more sharp than `.Large`. `shot.stop` stays at 4 until you open it.
+- **The blur has the lens's shape:** seven corners on `.Fast`, nearly round on `.Vintage`, upright ovals on `.Scope`. Bloodshot draws the ovals only when it traces on a Mac. `.Scope` is meant for a wide picture, 2.39:1.
+- **The report says** when the set has no such length, when it does not open that far and when a lens that cannot zoom is asked to.
+- The makers built more lengths than these. The sets do not imitate colour, flares or softness, and none of the makers has anything to do with BloodGrip.
 
 ## Recipes
 
@@ -158,7 +183,7 @@ Write one shot with all its marks, start it on the first support and say who tak
 ### Focus, lens and timing
 
 - **Focus** stays on what the camera looks at until the first `pull`, then on that point. A whip or a pan takes focus along. `shot.focus_on_aim(from, to)` hands it back. Pull a beat after the camera settles.
-- `shot.zoom(from, to, mm)`, `shot.roll(t, degrees)`. The horizon rolls between two `roll`s; positive drops the right edge.
+- `shot.zoom(from, to, mm)`, on a set only with `.Zoom`. `shot.roll(t, degrees)`: the horizon rolls between two `roll`s; positive drops the right edge.
 - `shot.ease` is how much of a two-mark move goes into building up, 0.05 to 0.5. `shot.head_late_s = .Some(0.0)` lands head and feet together.
 
 ## How much body
@@ -198,7 +223,7 @@ FAULT 0.21 s  travel.acceleration 22.80 m/s², limit 4.50. Starts or brakes too 
 
 - `FAULT`: this support could not do it. BloodGrip has tried the time it suggests, so do what each line says and check again. Or shorten the distance, or choose another support. Never raise a limit to hide it.
 - `shake.` in front of a rule: the move is fine, the body on it is too strong.
-- `LOOK`: allowed, but watch that moment. `kink` and `lurch` are abrupt changes, `dip` is a stop nobody asked for, `takes_back` is a pan that corrects itself, `path.straight` is a curve turning ruler-straight, `lens.jump` and `focus.jump` happen in one frame, `arm.swing` is a pivot in the wrong place, `whip.cut` is a whip you cut into.
+- `LOOK`: allowed, but watch that moment. `kink` and `lurch` are abrupt changes, `dip` is a stop nobody asked for, `takes_back` is a pan that corrects itself, `path.straight` is a curve turning ruler-straight, `lens.jump` and `focus.jump` happen in one frame, `lens.length`, `lens.stop` and `lens.zoom` ask a set for what it cannot do, `arm.swing` is a pivot in the wrong place, `whip.cut` is a whip you cut into.
 - `report.is_clean()` belongs in a test. `report.json()` is for scripts.
 
 Two more questions the report cannot answer alone. Add what they find with `report.insert(..)`:
@@ -227,7 +252,7 @@ The second argument of `pose_of` is how many metres one scene unit is. `take.cam
 
 ## The rehearsal film
 
-A hall and a street. Inside: `take=shoulder`, `run`, `steadicam`, `gimbal`, `dolly`, `crane`, `jib`, `drone`, `whip`. Outside: `car`, `hover`, `fpv`. Compare hands on the same move with `hand=bloodgrip`, `hand=none` and `hand=bloodshot`, Bloodshot's own drift. Try `take=shoulder kg=30`, `shake=2` or another `seed`, each with its own `--set`.
+A hall and a street. Inside: `take=shoulder`, `run`, `steadicam`, `gimbal`, `dolly`, `crane`, `jib`, `drone`, `whip`. Outside: `car`, `hover`, `fpv`. Compare hands on the same move with `hand=bloodgrip`, `hand=none` and `hand=bloodshot`, Bloodshot's own drift. Try `take=shoulder kg=30`, `shake=2`, `lens=scope` or another `seed`, each with its own `--set`.
 
 ## Layout
 
@@ -236,6 +261,7 @@ A hall and a street. Inside: `take=shoulder`, `run`, `steadicam`, `gimbal`, `dol
 | [src/shot.blood](src/shot.blood) | What you write |
 | [src/course.blood](src/course.blood), [src/take.blood](src/take.blood) | The path, the head, focus and lens |
 | [src/hand.blood](src/hand.blood), [src/support.blood](src/support.blood) | The body and the fifteen supports |
+| [src/lenses.blood](src/lenses.blood) | The lens sets |
 | [src/recordings.blood](src/recordings.blood), [src/rides.blood](src/rides.blood), [src/tape.blood](src/tape.blood) | Real cameras in real hands, a real street and a real hover, and how they are played back |
 | [src/check.blood](src/check.blood), [src/joins.blood](src/joins.blood) | What can be wrong with a move |
 | [src/advice.blood](src/advice.blood), [src/report.blood](src/report.blood) | The advice, tested before it is given |

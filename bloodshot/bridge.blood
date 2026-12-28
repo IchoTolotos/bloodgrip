@@ -12,14 +12,21 @@ pub fn Take.camera(t: Take, seconds: f32, aspect: f32) -> bloodshot.Camera3D { t
 
 /// The same for a scene whose unit is `unit_m` metres, such as 0.1 for a table top.
 pub fn Take.camera_in(t: Take, seconds: f32, aspect: f32, unit_m: f64) -> bloodshot.Camera3D {
-    t.at(seconds.to_f64()).camera(t.gate_mm, t.stop, aspect, unit_m)
+    t.through(t.at(seconds.to_f64()), aspect, unit_m)
 }
 
 /// The authored move with nobody holding it.
 pub fn Take.bare_camera(t: Take, seconds: f32, aspect: f32) -> bloodshot.Camera3D { t.bare_camera_in(seconds, aspect, 1.0) }
 /// The same for a scene whose unit is `unit_m` metres.
 pub fn Take.bare_camera_in(t: Take, seconds: f32, aspect: f32, unit_m: f64) -> bloodshot.Camera3D {
-    t.planned(seconds.to_f64()).camera(t.gate_mm, t.stop, aspect, unit_m)
+    t.through(t.planned(seconds.to_f64()), aspect, unit_m)
+}
+
+/// The same with the blur of the set its lens comes from. Bloodshot draws ovals only when it traces on a Mac.
+priv fn Take.through(t: Take, v: Pose, aspect: f32, unit_m: f64) -> bloodshot.Camera3D {
+    let c = v.camera(t.gate_mm, t.stop, aspect, unit_m)
+    let .Some(set) = t.lenses else { return c }
+    bloodshot.Camera3D { blades: set.blades(), anamorphic_squeeze: set.squeeze().to_f32(), ..c }
 }
 
 /// The whips for the film's `Scene.whips`. Bloodshot's motion check then expects titles and other flat layers
@@ -71,6 +78,18 @@ test "a take and the camera made from it agree on where it stands, looks and foc
     }
     // A 35 mm lens on full frame at 16:9 sees 32.3 degrees up and down.
     assert (t.camera(1.0, 16.0 / 9.0).fov_y_deg - 32.27).abs() < 0.05
+}
+
+test "a lens from a set brings its film and its blur, and no set changes nothing" {
+    let s = Shot.on(.Head)
+    s.mark(0.0, v3(0.0, 1.5, 5.0), v3(0.0, 1.5, 0.0))
+    let plain = s.take(0.0, 1.0)?.camera(0.5, 2.39)
+    assert plain.blades == 9u32 && plain.anamorphic_squeeze == 1.0
+    s.lens(.Scope, 50.0)
+    let wide = s.take(0.0, 1.0)?.camera(0.5, 2.39)
+    // 2x on a film 21.95 mm wide: the height of the 50 it says, the width of a 25.
+    assert wide.blades == 11u32 && wide.anamorphic_squeeze == 2.0 && (wide.fov_y_deg - 20.82).abs() < 0.05
+    assert (wide.lens_radius - 0.0005 * 50.0 / 4.0).abs() < 1.0e-6
 }
 
 test "pan right, tilt up and bank right mean the same to BloodGrip and to Bloodshot" {

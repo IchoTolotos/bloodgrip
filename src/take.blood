@@ -30,6 +30,7 @@ pub struct Take {
     pub support: Support
     pub gate_mm: f64
     pub stop: f64
+    pub lenses: Option<Lenses>
     /// Declared whips. The pan may be fast here and nowhere else.
     pub whips: Vec<Stretch>
     /// What it was made from, so the checker can try a change before advising it.
@@ -171,7 +172,7 @@ pub fn Shot.take(written: Shot, from_s: f64, to_s: f64) -> Take fails { Error } 
     stands_still(s, clock, plan)?
     let made = relayed(s, clock, plan)
     Take {
-        from_s, to_s, support: s.support, gate_mm: s.gate_mm, stop: s.stop
+        from_s, to_s, support: s.support, gate_mm: s.gate_mm, stop: s.stop, lenses: s.lenses
         whips: [Stretch { from_s: w.from_s, to_s: w.to_s } for w in s.whips if !w.slow]
         shot: s.clone(), start_s: start, plan: move plan, made: move made, focus: move focus, lens: lens_of(s, clock)
     }

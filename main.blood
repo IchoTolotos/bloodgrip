@@ -1,7 +1,7 @@
 /// BloodGrip's rehearsal film: a hall and a street, and twelve ways of taking a camera through them.
 ///
 /// `--set take=shoulder|run|steadicam|gimbal|dolly|crane|jib|drone|whip`, or in the street `car|hover|fpv`, `--set hand=none` for the same move with
-/// nobody holding it, `--set hand=rough` for a loose hand, `--set hand=bloodshot` for Bloodshot's own handheld drift on it, `--set kg=30`, `--set shake=2`, `--set seed=4`. The motion report prints first.
+/// nobody holding it, `--set hand=rough` for a loose hand, `--set hand=bloodshot` for Bloodshot's own handheld drift on it, `--set kg=30`, `--set lens=scope` for a lens from a set, `--set shake=2`, `--set seed=4`. The motion report prints first.
 namespace bloodshot.bloodgrip_film
 
 priv struct Rehearsal { hall: Hall, street: Street, name: str, take: bloodgrip.Take, hand: str }
@@ -156,12 +156,13 @@ impl bloodshot.Painter for Rehearsal {
     }
 }
 
-priv struct Asked { name: str, hand: str, kg: f64, shake: f64, seed: i64 }
+priv struct Asked { name: str, hand: str, lens: str, kg: f64, shake: f64, seed: i64 }
 
 priv fn ask(mut p: bloodshot.FilmParams) -> Asked fails { bloodshot.Error } {
     Asked {
         name: p.choice(bloodshot.ChoiceParam { name: "take", domain: .Camera, initial: "shoulder", choices: ["shoulder", "run", "steadicam", "gimbal", "dolly", "crane", "jib", "drone", "whip", "car", "hover", "fpv"], help: "Which move to film" })?
         hand: p.choice(bloodshot.ChoiceParam { name: "hand", domain: .Camera, initial: "bloodgrip", choices: ["bloodgrip", "rough", "none", "bloodshot"], help: "Whose hand is on the camera" })?
+        lens: p.choice(bloodshot.ChoiceParam { name: "lens", domain: .Camera, initial: "own", choices: ["own", "classic", "fast", "vintage", "large", "scope", "sixteen", "zoom"], help: "The set to take the nearest lens from" })?
         kg: p.float(bloodshot.FloatParam { name: "kg", domain: .Camera, initial: 0.0, min: 0.0, max: 200.0, help: "Camera weight, 0 for the usual" })?
         shake: p.float(bloodshot.FloatParam { name: "shake", domain: .Camera, initial: 1.0, min: 0.0, max: 4.0, help: "How much of the body shows" })?
         seed: p.integer(bloodshot.IntParam { name: "seed", domain: .Camera, initial: 1, min: 0, max: 100000, help: "Another take of the same move" })?
@@ -173,6 +174,17 @@ priv fn perform(a: Asked) -> bloodgrip.Take fails { bloodgrip.Error } {
     shot.operator.shake = a.shake
     shot.operator.seed = a.seed.to_u64()
     if a.hand == "rough" { shot.operator.manner = .Rough }
+    let set: Option<bloodgrip.Lenses> = match a.lens {
+        "classic" => .Some(.Classic)
+        "fast" => .Some(.Fast)
+        "vintage" => .Some(.Vintage)
+        "large" => .Some(.Large)
+        "scope" => .Some(.Scope)
+        "sixteen" => .Some(.Sixteen)
+        "zoom" => .Some(.Zoom)
+        _ => .None
+    }
+    if set is .Some(x) { shot.lens(x, x.like(shot.mm)) }
     if a.kg > 0.0 { shot.operator.kg = .Some(a.kg) }
     shot.take(0.0, LENGTH_S)?
 }

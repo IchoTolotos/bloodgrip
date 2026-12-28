@@ -76,6 +76,8 @@ pub struct Shot {
     pub gate_mm: f64 = 36.0
     /// f-number. 0 keeps everything sharp.
     pub stop: f64 = 4.0
+    /// The set its lens comes from. `shot.lens(.Classic, 32.0)` fills this in.
+    pub lenses: Option<Lenses> = .None
     /// Pivot of an arm: where a crane stands, or what an orbit goes round. The camera then swings about it
     /// instead of cutting across.
     pub arm: Option<Vec3> = .None
